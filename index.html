@@ -1,0 +1,3292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío 111-SMAW- Juntas y Posiciones | CIFP Cerdeño</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #070b14;
+            color: #f8fafc;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        .ui-layer {
+            position: relative;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .pointer-events-auto {
+            pointer-events: auto;
+        }
+        .glass-panel {
+            background: rgba(11, 18, 32, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between">
+
+    <!-- Lienzo 3D / WebXR -->
+    <div id="canvas-container"></div>
+
+    <!-- PANTALLA DE BIENVENIDA MINIMALISTA -->
+    <div id="intro-overlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-8 shadow-2xl border border-amber-500/30 text-center flex flex-col items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg">
+                <svg viewBox="0 0 24 24" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 4.5C6 3.67 6.67 3 7.5 3H16.5C17.33 3 18 3.67 18 4.5V13.5C18 17.5 14.5 20.5 12 21.5C9.5 20.5 6 17.5 6 13.5V4.5Z" fill="#0f172a" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round"/>
+                    <rect x="8" y="6.5" width="8" height="4.5" rx="1" fill="#38bdf8" stroke="#ffffff" stroke-width="1.2"/>
+                    <path d="M12 7.5L12.6 8.4L13.5 8.7L12.6 9L12 9.9L11.4 9L10.5 8.7L11.4 8.4L12 7.5Z" fill="#ffffff"/>
+                    <line x1="9.5" y1="14.5" x2="14.5" y2="14.5" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div>
+                <p class="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-amber-400">
+                    CFGM Soldadura y Calderería • SAN • SMAW-111 • CIFP Cerdeño
+                </p>
+                <h1 class="text-xl sm:text-2xl font-black text-white mt-1 tracking-tight">
+                    Desafío 111-SMAW- Juntas y Posiciones
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                    Supera las <b>3 salas del taller</b> (Tipos de Junta, Cabina AWS/ASME y Rueda ISO 6947) recorriendo los pasillos de seguridad para completar tu <b>Desafío del Taller 111</b>.
+                </p>
+            </div>
+
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 text-left text-[11px] text-slate-300 bg-slate-900/70 p-3 rounded-2xl border border-slate-800">
+                <div>
+                    <span class="font-extrabold text-amber-300 block">🥽 Meta Quest 3:</span>
+                    Joystick izq. caminar • Joystick der. girar • Gatillo/Grip agarrar y soltar.
+                </div>
+                <div>
+                    <span class="font-extrabold text-sky-300 block">💻 PC / Tablet:</span>
+                    <b>WASD</b> o flechas para caminar • Arrastra probetas y placas al hueco.
+                </div>
+            </div>
+
+            <div class="w-full flex flex-col sm:flex-row gap-2.5 mt-1">
+                <button id="btn-start-desktop" type="button" class="flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
+                    Entrar al Taller →
+                </button>
+                <button id="btn-start-vr" type="button" class="py-3 px-4 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 font-extrabold text-xs transition cursor-pointer">
+                    🏛️ VR Quest 3
+                </button>
+                <button id="btn-start-ar" type="button" class="py-3 px-4 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 font-extrabold text-xs transition cursor-pointer">
+                    🥽 AR Passthrough
+                </button>
+            </div>
+
+            <p class="text-[10px] text-slate-500">
+                CC BY-NC-ND 4.0 • Autor: <strong class="text-slate-300">José Manuel García Agudín</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- CABECERA SUPERIOR MINIMALISTA -->
+    <header class="ui-layer w-full px-2.5 pt-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="glass-panel px-3 py-1.5 rounded-2xl flex items-center gap-2.5 pointer-events-auto shadow-lg">
+            <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-slate-950 font-black text-xs shrink-0">
+                111
+            </div>
+            <div class="leading-tight">
+                <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+                    Desafío 111-SMAW • CIFP Cerdeño
+                </div>
+                <div id="hud-room-title" class="text-xs sm:text-sm font-black text-white">
+                    Sala 1: Tipos de Junta
+                </div>
+            </div>
+            <div class="h-6 w-[1px] bg-slate-700/70 mx-1"></div>
+            <div class="text-right">
+                <span id="hud-progress-label" class="block text-[9px] uppercase font-bold text-slate-400">Progreso</span>
+                <span id="hud-progress-value" class="text-xs sm:text-sm font-black text-emerald-400">0 / 5</span>
+            </div>
+        </div>
+
+        <!-- Controles discretos -->
+        <div class="glass-panel p-1.5 rounded-2xl flex items-center gap-1.5 pointer-events-auto shadow-lg">
+            <button id="btn-recenter" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer" title="Centrar frente al puesto activo">
+                📍
+            </button>
+            <button id="btn-sound" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400 transition cursor-pointer" title="Activar/Silenciar audio">
+                🔊
+            </button>
+            <button id="btn-teacher-pin" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition cursor-pointer" title="Acceso Docente (Código 4 cifras)">
+                🔑
+            </button>
+            <button id="btn-reset" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer" title="Reiniciar taller">
+                ↺
+            </button>
+            <button id="btn-enter-ar" type="button" class="px-2 py-1.5 rounded-xl text-[10px] font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+                🥽 AR
+            </button>
+            <button id="btn-enter-vr" type="button" class="px-2 py-1.5 rounded-xl text-[10px] font-extrabold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition cursor-pointer">
+                🏛️ VR
+            </button>
+        </div>
+    </header>
+
+    <!-- BOTÓN 2D DE APOYO CUANDO ESTÁ EN LA SILLA DE REPASO -->
+    <div id="review-2d-bar" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
+        <button id="btn-exit-review-2d" type="button" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-2xl border border-emerald-200 transition cursor-pointer">
+            ✓ Entendido, volver al puesto
+        </button>
+    </div>
+
+    <!-- MODAL DE ACCESO DOCENTE (CÓDIGO 0911 / O911) -->
+    <div id="modal-teacher-pin" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm pointer-events-auto">
+        <div class="glass-panel max-w-xs w-full rounded-3xl p-5 shadow-2xl border border-amber-500/40 text-center flex flex-col gap-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Acceso Docente</div>
+            <p class="text-xs text-slate-300">Introduce el código de 4 caracteres para abrir la siguiente puerta o previsualizar el panel final.</p>
+            <input id="input-teacher-pin" type="password" maxlength="4" placeholder="••••" autocomplete="off"
+                   class="w-full text-center text-xl font-black tracking-[0.4em] uppercase bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl py-2.5 text-white outline-none">
+            <div id="msg-teacher-pin" class="text-[11px] font-bold min-h-[16px] text-rose-400"></div>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-cancel-pin" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="btn-submit-pin" type="button" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
+                    Desbloquear
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="ui-layer w-full px-2.5 pb-1.5 flex flex-col items-center gap-1.5">
+        <div id="hud-hint" class="glass-panel px-3 py-1 rounded-xl text-[10px] sm:text-xs font-semibold text-slate-200 border border-slate-700/70 shadow-lg text-center max-w-2xl">
+            Arrastra cada probeta de la mesa hacia su casillero correspondiente en el armario metálico.
+        </div>
+        <div class="glass-panel px-2.5 py-0.5 rounded-xl pointer-events-auto border border-slate-800/80 text-[8.5px] sm:text-[10px] text-slate-400 text-center">
+            <span class="font-bold text-sky-300">CC BY-NC-ND 4.0</span> • Créditos: <strong class="text-amber-300">José Manuel García Agudín</strong> • CFGM Soldadura y Calderería (CIFP Cerdeño)
+        </div>
+    </footer>
+
+    <!-- TOAST DE AVISOS -->
+    <div id="toast-box" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 glass-panel px-4 py-2 rounded-2xl border border-amber-400/50 text-amber-200 text-xs font-bold shadow-2xl text-center max-w-md"></div>
+
+    <script>
+        // ============================================================================
+        // 1. CONFIGURACIÓN GLOBAL Y DATOS DIDÁCTICOS (SMAW-111)
+        // ============================================================================
+        const TEACHER_CODES = ['0911', 'O911'];
+
+        // Carteles editables de los pasillos de seguridad (preparados para añadir imageUrl)
+        const CORRIDOR_POSTERS = {
+            corridor1: [
+                {
+                    side: -1, z: -3.5,
+                    badge: 'SEGURIDAD EN TALLER',
+                    title: 'Recuerda: en el taller todo quema',
+                    body: 'Nunca cojas una probeta recién soldada sin tenazas ni guantes de cuero.',
+                    accent: '#f59e0b',
+                    imageUrl: '' // Ejemplo: 'foto01.jpg'
+                },
+                {
+                    side: 1, z: -5.1,
+                    badge: 'EPIs OBLIGATORIOS',
+                    title: 'Protección en SMAW-111',
+                    body: 'Pantalla inactínica, guantes de soldador, mandil de cuero y calzado de seguridad.',
+                    accent: '#38bdf8',
+                    imageUrl: ''
+                }
+            ],
+            corridor2: [
+                {
+                    side: -1, z: -12.1,
+                    badge: 'BUENAS PRÁCTICAS',
+                    title: 'Ventilación y Pinza de Masa',
+                    body: 'Activa la extracción de humos y comprueba el buen contacto de la pinza de masa.',
+                    accent: '#22d3ee',
+                    imageUrl: ''
+                },
+                {
+                    side: 1, z: -13.7,
+                    badge: 'NORMA EUROPEA',
+                    title: 'UNE-EN ISO 6947',
+                    body: 'Prepara tu orientación espacial: PA (12h), PB (1:30h), PC (3h), PD (4:30h), PE (6h), PF y PG.',
+                    accent: '#10b981',
+                    imageUrl: ''
+                }
+            ]
+        };
+
+        const JOINT_TYPES = [
+            {
+                id: 'joint_butt',
+                name: 'Soldadura a Tope',
+                shortName: 'A TOPE',
+                hint: 'Dos chapas en el mismo plano enfrentadas por sus bordes (aquí con preparación en V).',
+                geometryType: 'butt_plate'
+            },
+            {
+                id: 'joint_fillet',
+                name: 'Soldadura en Ángulo',
+                shortName: 'EN ÁNGULO (T)',
+                hint: 'Chapas dispuestas perpendicularmente formando una T o rincón interior a 90°.',
+                geometryType: 'fillet_t'
+            },
+            {
+                id: 'joint_lap',
+                name: 'Soldadura a Solape',
+                shortName: 'A SOLAPE',
+                hint: 'Una chapa montada parcialmente sobre la otra (traslapadas) en planos paralelos.',
+                geometryType: 'lap_joint'
+            },
+            {
+                id: 'joint_plug',
+                name: 'Soldadura de Tapón',
+                shortName: 'DE TAPÓN',
+                hint: 'Chapa superior perforada con orificios circulares u ojales que se rellenan contra la base.',
+                geometryType: 'plug_joint'
+            },
+            {
+                id: 'joint_surfacing',
+                name: 'Soldadura de Recargue',
+                shortName: 'DE RECARGUE',
+                hint: 'Cordones solapados depositados sobre una superficie plana para aportar material o proteger.',
+                geometryType: 'surfacing_joint'
+            }
+        ];
+
+        const AWS_POSITIONS = [
+            // Serie G (Chapas a Tope)
+            {
+                id: 'pa_1g', series: 'G', aws: '1G', iso: 'PA',
+                commonName: 'Plana o bajo mano',
+                hint: 'Chapas horizontales a tope. El electrodo suelda desde arriba en posición plana.',
+                geometryType: 'butt_plate',
+                plateRot: { x: 0, y: 0, z: 0 },
+                weldPath: { start: [-0.11, 0.005, 0], end: [0.11, 0.005, 0] },
+                electrodeVec: new THREE.Vector3(-0.30, 0.92, 0.22).normalize(),
+                weaveMode: 'none'
+            },
+            {
+                id: 'pc_2g', series: 'G', aws: '2G', iso: 'PC',
+                commonName: 'Cornisa',
+                hint: 'Chapas verticales con el eje del cordón en horizontal (soldadura en cornisa).',
+                geometryType: 'butt_plate',
+                plateRot: { x: Math.PI / 2, y: 0, z: 0 },
+                weldPath: { start: [-0.11, 0.005, 0], end: [0.11, 0.005, 0] },
+                electrodeVec: new THREE.Vector3(-0.28, 0.22, 0.93).normalize(),
+                weaveMode: 'none'
+            },
+            {
+                id: 'pf_3g', series: 'G', aws: '3G (Asc.)', iso: 'PF',
+                commonName: 'Vertical Ascendente',
+                hint: 'Chapas verticales con avance del cordón de abajo hacia arriba y balanceo.',
+                geometryType: 'butt_plate_vertical',
+                plateRot: { x: 0, y: 0, z: 0 },
+                weldPath: { start: [0, -0.11, 0.005], end: [0, 0.11, 0.005] },
+                electrodeVec: new THREE.Vector3(0, -0.28, 0.96).normalize(),
+                weaveMode: 'vertical_up'
+            },
+            {
+                id: 'pg_3g', series: 'G', aws: '3G (Desc.)', iso: 'PG',
+                commonName: 'Vertical Descendente',
+                hint: 'Chapas verticales con avance del cordón de arriba hacia abajo.',
+                geometryType: 'butt_plate_vertical',
+                plateRot: { x: 0, y: 0, z: 0 },
+                weldPath: { start: [0, 0.11, 0.005], end: [0, -0.11, 0.005] },
+                electrodeVec: new THREE.Vector3(0, 0.35, 0.94).normalize(),
+                weaveMode: 'none'
+            },
+            {
+                id: 'pe_4g', series: 'G', aws: '4G', iso: 'PE',
+                commonName: 'Bajo techo',
+                hint: 'Chapas horizontales soldadas por su cara inferior (electrodo apuntando hacia arriba).',
+                geometryType: 'butt_plate',
+                plateRot: { x: Math.PI, y: 0, z: 0 },
+                weldPath: { start: [-0.11, 0.005, 0], end: [0.11, 0.005, 0] },
+                electrodeVec: new THREE.Vector3(-0.28, -0.92, 0.24).normalize(),
+                weaveMode: 'none'
+            },
+            // Serie F (Chapas en Ángulo)
+            {
+                id: 'pa_1f', series: 'F', aws: '1F', iso: 'PA',
+                commonName: 'Acunada',
+                hint: 'Unión en T inclinada a 45° formando una cuna para soldar en plano desde arriba.',
+                geometryType: 'fillet_t',
+                plateRot: { x: -Math.PI / 4, y: 0, z: 0 },
+                weldPath: { start: [-0.11, 0.012, 0.012], end: [0.11, 0.012, 0.012] },
+                electrodeVec: new THREE.Vector3(-0.28, 0.95, 0.12).normalize(),
+                weaveMode: 'none'
+            },
+            {
+                id: 'pb_2f', series: 'F', aws: '2F', iso: 'PB',
+                commonName: 'Rincón',
+                hint: 'Chapa base horizontal y alma vertical; cordón en ángulo interior a 45°.',
+                geometryType: 'fillet_t',
+                plateRot: { x: 0, y: 0, z: 0 },
+                weldPath: { start: [-0.11, 0.012, 0.012], end: [0.11, 0.012, 0.012] },
+                electrodeVec: new THREE.Vector3(-0.28, 0.65, 0.70).normalize(),
+                weaveMode: 'none'
+            },
+            {
+                id: 'pf_3f', series: 'F', aws: '3F (Asc.)', iso: 'PF',
+                commonName: 'Vertical Ascendente',
+                hint: 'Unión en ángulo en posición vertical progresando hacia arriba.',
+                geometryType: 'fillet_t',
+                plateRot: { x: 0, y: Math.PI / 4, z: Math.PI / 2 },
+                weldPath: { start: [-0.11, 0.012, 0.012], end: [0.11, 0.012, 0.012] },
+                electrodeVec: new THREE.Vector3(0, -0.28, 0.96).normalize(),
+                weaveMode: 'vertical_up_fillet'
+            },
+            {
+                id: 'pg_3f', series: 'F', aws: '3F (Desc.)', iso: 'PG',
+                commonName: 'Vertical Descendente',
+                hint: 'Unión en ángulo en posición vertical progresando hacia abajo.',
+                geometryType: 'fillet_t',
+                plateRot: { x: 0, y: Math.PI / 4, z: Math.PI / 2 },
+                weldPath: { start: [0.11, 0.012, 0.012], end: [-0.11, 0.012, 0.012] },
+                electrodeVec: new THREE.Vector3(0, 0.35, 0.94).normalize(),
+                weaveMode: 'none'
+            },
+            {
+                id: 'pd_4f', series: 'F', aws: '4F', iso: 'PD',
+                commonName: 'Semitecho',
+                hint: 'Unión en ángulo bajo techo con el electrodo inclinado a 45° hacia arriba.',
+                geometryType: 'fillet_t',
+                plateRot: { x: Math.PI / 2, y: 0, z: 0 },
+                weldPath: { start: [-0.11, 0.012, 0.012], end: [0.11, 0.012, 0.012] },
+                electrodeVec: new THREE.Vector3(-0.28, -0.65, 0.70).normalize(),
+                weaveMode: 'none'
+            }
+        ];
+
+        // 7 Posiciones clave para la Rueda ISO 6947 (Sala 3: Fase 3A visual + Fase 3B denominación)
+        // Sin flechas en PF ni PG
+        const ISO_WHEEL_ITEMS = [
+            { code: 'PA', label: 'PA', commonName: 'Plana o bajo mano', posId: 'pa_1g', pos2D: [0, 0.66], color: '#38bdf8' },
+            { code: 'PB', label: 'PB', commonName: 'Rincón', posId: 'pb_2f', pos2D: [0.47, 0.47], color: '#38bdf8' },
+            { code: 'PC', label: 'PC', commonName: 'Cornisa', posId: 'pc_2g', pos2D: [0.66, 0], color: '#38bdf8' },
+            { code: 'PD', label: 'PD', commonName: 'Semitecho', posId: 'pd_4f', pos2D: [0.47, -0.47], color: '#38bdf8' },
+            { code: 'PE', label: 'PE', commonName: 'Bajo techo', posId: 'pe_4g', pos2D: [0, -0.66], color: '#38bdf8' },
+            { code: 'PF', label: 'PF', commonName: 'Vertical Ascendente', posId: 'pf_3g', pos2D: [-0.66, 0.25], color: '#34d399' },
+            { code: 'PG', label: 'PG', commonName: 'Vertical Descendente', posId: 'pg_3g', pos2D: [-0.66, -0.25], color: '#fb7185' }
+        ];
+
+        const appState = {
+            started: false,
+            activeRoom: 1,
+            startTime: Date.now(),
+            soundEnabled: true,
+            arcVolume: 0.45,
+            stationHeightOffset: 0,
+            reviewVisits: 0,
+            reinforcedTopics: new Set(),
+            inReview: false,
+            reviewReturnPose: null,
+
+            // Sala 1
+            room1Solved: 0,
+            room1Done: false,
+            door1Open: false,
+            door1Progress: 0,
+
+            // Sala 2
+            room2Series: 'G',
+            room2Queue: [],
+            room2Current: null,
+            room2SolvedCount: 0,
+            room2Done: false,
+            door2Open: false,
+            door2Progress: 0,
+            readerAwsPlate: null,
+            readerNamePlate: null,
+
+            // Sala 3
+            room3Phase: '3A', // '3A' = Visual 3D, '3B' = Denominación técnica
+            room3Queue: [],
+            room3Current: null,
+            room3SolvedCount: 0,
+            room3Done: false,
+
+            // Pasillos (avisos de voz ya emitidos)
+            corridor1Spoken: false,
+            corridor2Spoken: false,
+
+            // Progreso de animación del arco
+            weldProgress: 0
+        };
+
+        // ============================================================================
+        // 2. ESCENA THREE.JS, CÁMARA, PLAYER RIG Y RENDERER WEBXR
+        // ============================================================================
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b14);
+        scene.fog = new THREE.FogExp2(0x070b14, 0.032);
+
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.04, 45);
+        camera.position.set(0, 1.56, 0);
+
+        const playerRig = new THREE.Group();
+        playerRig.position.set(0, 0, 1.25);
+        playerRig.add(camera);
+        scene.add(playerRig);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.xr.enabled = true;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Iluminación base sobria y luces por sala
+        const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72);
+        scene.add(hemiLight);
+
+        const room1Light = new THREE.PointLight(0xffedd5, 1.35, 9.5);
+        room1Light.position.set(0, 2.85, 0.0);
+        scene.add(room1Light);
+
+        const corr1Light = new THREE.PointLight(0xfde68a, 0.85, 6.5);
+        corr1Light.position.set(0, 2.75, -4.3);
+        scene.add(corr1Light);
+
+        const room2Light = new THREE.PointLight(0xe0f2fe, 1.05, 9.5);
+        room2Light.position.set(0, 2.85, -8.6);
+        scene.add(room2Light);
+
+        const corr2Light = new THREE.PointLight(0xbae6fd, 0.85, 6.5);
+        corr2Light.position.set(0, 2.75, -12.9);
+        scene.add(corr2Light);
+
+        const room3Light = new THREE.PointLight(0xcffafe, 1.25, 10.5);
+        room3Light.position.set(0, 2.85, -17.3);
+        scene.add(room3Light);
+
+        // ============================================================================
+        // 3. AUDIO PROCEDURAL (ARCO SMAW-111, ENCAJE METÁLICO, PUERTA Y VOZ EPIs)
+        // ============================================================================
+        let audioCtx = null;
+        let arcMasterGain = null;
+        let arcCrackleTimer = null;
+
+        function initAudio() {
+            if (audioCtx) {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return;
+            }
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+
+            arcMasterGain = audioCtx.createGain();
+            arcMasterGain.gain.value = 0;
+            arcMasterGain.connect(audioCtx.destination);
+
+            // Ruido de chisporroteo SMAW-111
+            const bufLen = audioCtx.sampleRate * 2;
+            const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < bufLen; i++) {
+                let w = Math.random() * 2 - 1;
+                if (Math.random() < 0.045) w *= 3.0;
+                ch[i] = Math.max(-1, Math.min(1, w));
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buf;
+            noise.loop = true;
+
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 2300;
+            bp.Q.value = 0.85;
+
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.value = 0.6;
+            noise.connect(bp);
+            bp.connect(noiseGain);
+            noiseGain.connect(arcMasterGain);
+            noise.start(0);
+
+            // Zumbido 100 Hz
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.value = 100;
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 220;
+            const humGain = audioCtx.createGain();
+            humGain.gain.value = 0.12;
+            osc.connect(lp);
+            lp.connect(humGain);
+            humGain.connect(arcMasterGain);
+            osc.start(0);
+
+            arcCrackleTimer = setInterval(() => {
+                if (!audioCtx || audioCtx.state !== 'running') return;
+                if (!appState.soundEnabled) return;
+                const now = audioCtx.currentTime;
+                noiseGain.gain.setTargetAtTime(0.45 + Math.random() * 0.55, now, 0.01);
+                bp.frequency.setTargetAtTime(1750 + Math.random() * 2000, now, 0.012);
+            }, 40);
+        }
+
+        function syncArcAudio() {
+            if (!audioCtx || !arcMasterGain) return;
+            const room2Welding = (appState.activeRoom === 2 && !appState.room2Done && appState.room2Current !== null && !appState.inReview);
+            const room3Welding = (appState.activeRoom === 3 && !appState.room3Done && appState.room3Phase === '3A' && appState.room3Current !== null && !appState.inReview);
+            const active = appState.started && appState.soundEnabled && (room2Welding || room3Welding);
+            const target = active ? appState.arcVolume * 0.30 : 0;
+            arcMasterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.05);
+        }
+
+        function playTone(freq, duration, type = 'sine', vol = 0.14) {
+            if (!appState.soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now);
+            o.stop(now + duration);
+        }
+
+        function playSnapSound() {
+            playTone(520, 0.07, 'triangle', 0.16);
+            setTimeout(() => playTone(780, 0.11, 'sine', 0.14), 55);
+        }
+
+        function playErrorSound() {
+            playTone(210, 0.16, 'sawtooth', 0.12);
+            setTimeout(() => playTone(155, 0.22, 'sawtooth', 0.12), 120);
+        }
+
+        function playDoorSound() {
+            playTone(130, 0.45, 'sawtooth', 0.10);
+            setTimeout(() => playTone(520, 0.14, 'sine', 0.14), 220);
+            setTimeout(() => playTone(760, 0.22, 'sine', 0.14), 350);
+        }
+
+        function speakSafetyReminder(text) {
+            if (!appState.soundEnabled) return;
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'es-ES';
+                    u.rate = 1.02;
+                    u.volume = 0.85;
+                    window.speechSynthesis.speak(u);
+                }
+            } catch (e) {
+                // Silenciar si el navegador bloquea síntesis de voz
+            }
+        }
+
+        // ============================================================================
+        // 4. UTILIDADES DE TEXTURAS PROCEDURALES Y MATERIALES
+        // ============================================================================
+        function createBrickTexture(baseHex, mortarHex, darkHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = mortarHex;
+            ctx.fillRect(0, 0, 512, 512);
+
+            const rows = 8;
+            const cols = 4;
+            const bh = 512 / rows;
+            const bw = 512 / cols;
+            const gap = 5;
+
+            for (let r = 0; r < rows; r++) {
+                const offset = (r % 2) * (bw / 2);
+                for (let c = -1; c <= cols; c++) {
+                    const x = c * bw + offset;
+                    const y = r * bh;
+                    ctx.fillStyle = ((r + c) % 3 === 0) ? darkHex : baseHex;
+                    ctx.fillRect(x + gap / 2, y + gap / 2, bw - gap, bh - gap);
+                    // Sutil textura interior del ladrillo
+                    ctx.fillStyle = 'rgba(0,0,0,0.09)';
+                    ctx.fillRect(x + gap / 2, y + bh - gap - 6, bw - gap, 6);
+                }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createCeilingTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#18202c';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let x = 0; x < 256; x += 32) {
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(x, 0, 14, 256);
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(x + 14, 0, 4, 256);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 18);
+            return tex;
+        }
+
+        function createFloorTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#151c28';
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(1, 1, 254, 254);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 24);
+            return tex;
+        }
+
+        function makeTextPlane(w, h, drawFn) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = Math.round(512 * (h / w));
+            const ctx = canvas.getContext('2d');
+            drawFn(ctx, canvas.width, canvas.height);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+            return { mesh, canvas, ctx, tex };
+        }
+
+        // Materiales compartidos
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0xa8b8cc, roughness: 0.44, metalness: 0.58 });
+        const bevelMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.22, metalness: 0.78, side: THREE.DoubleSide });
+        const weldBeadMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.75 });
+        const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.65 });
+        const tableTopMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 });
+        const doorLeafMat = new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.38, metalness: 0.62 });
+        const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.75 });
+        const hazardMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.2 });
+
+        const brickRoom1Tex = createBrickTexture('#6b3b30', '#2b1e1b', '#572f26');
+        const brickRoom2Tex = createBrickTexture('#4b302b', '#1c1917', '#3c2521');
+        const brickRoom3Tex = createBrickTexture('#39495a', '#1b2430', '#2e3c4b');
+
+        function makeBrickMat(tex, repX, repY) {
+            const t = tex.clone();
+            t.needsUpdate = true;
+            t.repeat.set(repX, repY);
+            return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.08 });
+        }
+
+        // ============================================================================
+        // 5. COLISIONES FÍSICAS (PAREDES, PUERTAS Y MOBILIARIO)
+        // ============================================================================
+        const staticColliders = [];
+        const doorColliders = { door1: null, door2: null };
+
+        function addCollider(minX, maxX, minZ, maxZ) {
+            staticColliders.push({ minX, maxX, minZ, maxZ });
+        }
+
+        function isBlockedXZ(x, z) {
+            const r = 0.24;
+            // Límites exteriores globales
+            if (z > 2.35 || z < -19.55) return true;
+            // Ancho de pasillos vs salas
+            const inCorr1 = (z < -2.25 && z > -6.35);
+            const inCorr2 = (z < -10.85 && z > -14.95);
+            if (inCorr1 || inCorr2) {
+                if (x < -1.05 + r || x > 1.05 - r) return true;
+            } else {
+                if (x < -2.65 + r || x > 2.65 - r) return true;
+            }
+            // Puertas bloqueadas
+            if (!appState.door1Open && doorColliders.door1) {
+                const d = doorColliders.door1;
+                if (x + r > d.minX && x - r < d.maxX && z + r > d.minZ && z - r < d.maxZ) return true;
+            }
+            if (!appState.door2Open && doorColliders.door2) {
+                const d = doorColliders.door2;
+                if (x + r > d.minX && x - r < d.maxX && z + r > d.minZ && z - r < d.maxZ) return true;
+            }
+            // Mobiliario y muros interiores
+            for (let i = 0; i < staticColliders.length; i++) {
+                const c = staticColliders[i];
+                if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true;
+            }
+            return false;
+        }
+
+        function movePlayerWithCollision(dx, dz) {
+            const nx = playerRig.position.x + dx;
+            if (!isBlockedXZ(nx, playerRig.position.z)) {
+                playerRig.position.x = nx;
+            }
+            const nz = playerRig.position.z + dz;
+            if (!isBlockedXZ(playerRig.position.x, nz)) {
+                playerRig.position.z = nz;
+            }
+        }
+
+        // ============================================================================
+        // 6. ARQUITECTURA DE LA NAVE INDUSTRIAL (3 SALAS, 2 PASILLOS, TECHO, PUERTAS)
+        // ============================================================================
+        const architectureGroup = new THREE.Group();
+        scene.add(architectureGroup);
+
+        // Suelo continuo
+        const floorMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(7, 24),
+            new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.78, metalness: 0.22 })
+        );
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.position.set(0, 0, -8.8);
+        architectureGroup.add(floorMesh);
+
+        // Techo industrial continuo (y = 3.2) con vigas discretas
+        const ceilingMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(7, 24),
+            new THREE.MeshStandardMaterial({ map: createCeilingTexture(), roughness: 0.88, metalness: 0.25 })
+        );
+        ceilingMesh.rotation.x = Math.PI / 2;
+        ceilingMesh.position.set(0, 3.2, -8.8);
+        architectureGroup.add(ceilingMesh);
+
+        for (let bz = 2.0; bz >= -19.2; bz -= 2.4) {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.14, 0.16), darkMetalMat);
+            beam.position.set(0, 3.13, bz);
+            architectureGroup.add(beam);
+        }
+
+        // Paredes laterales de las 3 salas
+        function buildRoomSideWalls(zStart, zEnd, brickTex) {
+            const len = Math.abs(zEnd - zStart);
+            const midZ = (zStart + zEnd) / 2;
+            const mat = makeBrickMat(brickTex, len * 0.65, 1.4);
+            [-2.75, 2.75].forEach(xPos => {
+                const w = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.2, len), mat);
+                w.position.set(xPos, 1.6, midZ);
+                architectureGroup.add(w);
+            });
+        }
+        buildRoomSideWalls(2.6, -2.4, brickRoom1Tex);
+        buildRoomSideWalls(-6.2, -11.0, brickRoom2Tex);
+        buildRoomSideWalls(-14.8, -19.8, brickRoom3Tex);
+
+        // Pared trasera (entrada Sala 1) y pared fondo (Sala 3)
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.2, 0.18), makeBrickMat(brickRoom1Tex, 3.2, 1.4));
+        backWall.position.set(0, 1.6, 2.6);
+        architectureGroup.add(backWall);
+
+        const endWall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.2, 0.18), makeBrickMat(brickRoom3Tex, 3.2, 1.4));
+        endWall.position.set(0, 1.6, -19.8);
+        architectureGroup.add(endWall);
+
+        // Paredes laterales de los 2 pasillos (ancho 2.2m)
+        function buildCorridorWalls(zStart, zEnd, brickTex) {
+            const len = Math.abs(zEnd - zStart);
+            const midZ = (zStart + zEnd) / 2;
+            const mat = makeBrickMat(brickTex, len * 0.65, 1.4);
+            [-1.15, 1.15].forEach(xPos => {
+                const w = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.2, len), mat);
+                w.position.set(xPos, 1.6, midZ);
+                architectureGroup.add(w);
+            });
+        }
+        buildCorridorWalls(-2.4, -6.2, brickRoom1Tex);
+        buildCorridorWalls(-11.0, -14.8, brickRoom2Tex);
+
+        // Tabiques con vano central (1.6m ancho x 2.35m alto)
+        function buildPartitionWithOpening(zPos, brickTex) {
+            const sideMat = makeBrickMat(brickTex, 1.2, 1.4);
+            const topMat = makeBrickMat(brickTex, 1.2, 0.45);
+            const leftW = new THREE.Mesh(new THREE.BoxGeometry(1.95, 3.2, 0.22), sideMat);
+            leftW.position.set(-1.775, 1.6, zPos);
+            const rightW = new THREE.Mesh(new THREE.BoxGeometry(1.95, 3.2, 0.22), sideMat);
+            rightW.position.set(1.775, 1.6, zPos);
+            const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.85, 0.22), topMat);
+            lintel.position.set(0, 2.775, zPos);
+            architectureGroup.add(leftW, rightW, lintel);
+
+            // Colisionadores laterales del tabique
+            addCollider(-2.8, -0.82, zPos - 0.16, zPos + 0.16);
+            addCollider(0.82, 2.8, zPos - 0.16, zPos + 0.16);
+        }
+        buildPartitionWithOpening(-2.4, brickRoom1Tex);
+        buildPartitionWithOpening(-6.2, brickRoom2Tex);
+        buildPartitionWithOpening(-11.0, brickRoom2Tex);
+        buildPartitionWithOpening(-14.8, brickRoom3Tex);
+
+        // Extractores de humos sencillos sobre las zonas de soldeo (Sala 2 y Sala 3)
+        function buildFumeExtractor(x, hoodY, z, hoodHeight = 0.30, hoodRadius = 0.56) {
+            const extGroup = new THREE.Group();
+            extGroup.position.set(x, 0, z);
+
+            const hood = new THREE.Mesh(new THREE.ConeGeometry(hoodRadius, hoodHeight, 4), darkMetalMat);
+            hood.rotation.y = Math.PI / 4;
+            hood.position.y = hoodY;
+            extGroup.add(hood);
+
+            const intakeW = hoodRadius * Math.SQRT2 * 0.92;
+            const intake = new THREE.Mesh(
+                new THREE.PlaneGeometry(intakeW, intakeW),
+                new THREE.MeshBasicMaterial({ color: 0x050811, side: THREE.DoubleSide })
+            );
+            intake.rotation.x = Math.PI / 2;
+            intake.position.y = hoodY - hoodHeight / 2 + 0.005;
+            extGroup.add(intake);
+
+            // Piloto LED verde (extracción activa)
+            const led = new THREE.Mesh(
+                new THREE.SphereGeometry(0.022, 10, 10),
+                new THREE.MeshBasicMaterial({ color: 0x10b981 })
+            );
+            led.position.set(0, hoodY - hoodHeight / 2 + 0.04, intakeW / 2 + 0.01);
+            extGroup.add(led);
+
+            const topY = hoodY + hoodHeight / 2;
+            const ductLen = Math.max(0.18, 3.2 - topY);
+            const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, ductLen, 14), steelMat);
+            duct.position.y = topY + ductLen / 2;
+            extGroup.add(duct);
+
+            architectureGroup.add(extGroup);
+        }
+        buildFumeExtractor(0, 2.58, -8.85, 0.32, 0.58);
+        buildFumeExtractor(0, 2.84, -17.65, 0.24, 0.52);
+
+        // Puertas metálicas correderas (Azul Petróleo + Franja Amarilla + Teclado 3D)
+        const keypadButtons3D = [];
+
+        function createSlidingDoor(id, zPos, titleText) {
+            const doorGroup = new THREE.Group();
+            doorGroup.position.set(0, 0, zPos);
+
+            // Marco oscuro
+            const postL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.40, 0.26), doorFrameMat);
+            postL.position.set(-0.82, 1.20, 0);
+            const postR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.40, 0.26), doorFrameMat);
+            postR.position.set(0.82, 1.20, 0);
+            const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.12, 0.26), doorFrameMat);
+            topBar.position.set(0, 2.38, 0);
+            doorGroup.add(postL, postR, topBar);
+
+            // Hoja corredera azul petróleo
+            const leafGroup = new THREE.Group();
+            const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.56, 2.32, 0.09), doorLeafMat);
+            leaf.position.set(0, 1.16, 0);
+            leafGroup.add(leaf);
+
+            // Franja de seguridad amarilla horizontal
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.57, 0.11, 0.10), hazardMat);
+            stripe.position.set(0, 1.02, 0);
+            leafGroup.add(stripe);
+
+            // Tirador metálico
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.16), steelMat);
+            handle.position.set(0.58, 1.12, 0);
+            leafGroup.add(handle);
+
+            // Rótulo de puerta en la hoja
+            const sign = makeTextPlane(0.95, 0.24, (ctx, w, h) => {
+                ctx.fillStyle = 'rgba(15,23,42,0.88)';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(4, 4, w - 8, h - 8);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 42px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(titleText, w / 2, h * 0.66);
+            });
+            sign.mesh.position.set(0, 1.62, 0.055);
+            leafGroup.add(sign.mesh);
+
+            doorGroup.add(leafGroup);
+
+            // Baliza superior (rojo bloqueado / verde abierto)
+            const beaconMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.14), beaconMat);
+            beacon.position.set(0, 2.52, 0.12);
+            doorGroup.add(beacon);
+
+            // Teclado numérico 3D en el marco derecho (Acceso Docente 0911)
+            const kpGroup = new THREE.Group();
+            kpGroup.position.set(1.06, 1.32, 0.14);
+            const kpBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.40, 0.05), darkMetalMat);
+            kpGroup.add(kpBase);
+
+            const kpState = { id, entered: '' };
+            const kpDisplay = makeTextPlane(0.23, 0.07, (ctx, w, h) => {
+                ctx.fillStyle = '#020617';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(2, 2, w - 4, h - 4);
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = '900 42px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${id === 'door1' ? 'P1' : 'P2'}: ----`, w / 2, h * 0.72);
+            });
+            kpDisplay.mesh.position.set(0, 0.14, 0.028);
+            kpGroup.add(kpDisplay.mesh);
+
+            function redrawKeypadDisplay(statusText = null, color = '#fbbf24') {
+                const { ctx, canvas, tex } = kpDisplay;
+                ctx.fillStyle = '#020617';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 4;
+                ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+                ctx.fillStyle = color;
+                ctx.font = '900 42px monospace';
+                ctx.textAlign = 'center';
+                const txt = statusText || `${id === 'door1' ? 'P1' : 'P2'}: ${kpState.entered.padEnd(4, '-')}`;
+                ctx.fillText(txt, canvas.width / 2, canvas.height * 0.72);
+                tex.needsUpdate = true;
+            }
+
+            const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'OK'];
+            keys.forEach((k, idx) => {
+                const col = idx % 3;
+                const row = Math.floor(idx / 3);
+                const kx = (col - 1) * 0.078;
+                const ky = 0.055 - row * 0.068;
+                const btnPlane = makeTextPlane(0.068, 0.056, (ctx, w, h) => {
+                    ctx.fillStyle = k === 'OK' ? '#10b981' : (k === 'C' ? '#ef4444' : '#1e293b');
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 6;
+                    ctx.strokeRect(3, 3, w - 6, h - 6);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 110px Inter, Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(k, w / 2, h * 0.72);
+                });
+                btnPlane.mesh.position.set(kx, ky, 0.029);
+                btnPlane.mesh.userData = {
+                    isKeypadKey: true,
+                    doorId: id,
+                    keyVal: k,
+                    kpState,
+                    redrawKeypadDisplay
+                };
+                kpGroup.add(btnPlane.mesh);
+                keypadButtons3D.push(btnPlane.mesh);
+            });
+
+            doorGroup.add(kpGroup);
+            architectureGroup.add(doorGroup);
+
+            doorColliders[id] = { minX: -0.82, maxX: 0.82, minZ: zPos - 0.16, maxZ: zPos + 0.16 };
+            return { doorGroup, leafGroup, beaconMat, redrawKeypadDisplay };
+        }
+
+        const door1Obj = createSlidingDoor('door1', -2.4, 'PUERTA 1 • AWS');
+        const door2Obj = createSlidingDoor('door2', -11.0, 'PUERTA 2 • ISO');
+
+        // Franjas LED guía en el suelo de los pasillos
+        const corr1LedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const corr1Strip = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 3.8), corr1LedMat);
+        corr1Strip.rotation.x = -Math.PI / 2;
+        corr1Strip.position.set(0, 0.012, -4.3);
+        architectureGroup.add(corr1Strip);
+
+        const corr2LedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const corr2Strip = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 3.8), corr2LedMat);
+        corr2Strip.rotation.x = -Math.PI / 2;
+        corr2Strip.position.set(0, 0.012, -12.9);
+        architectureGroup.add(corr2Strip);
+
+        // Anillo decorativo cian en suelo Sala 3
+        const room3FloorRing = new THREE.Mesh(
+            new THREE.RingGeometry(1.15, 1.24, 48),
+            new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+        );
+        room3FloorRing.rotation.x = -Math.PI / 2;
+        room3FloorRing.position.set(0, 0.012, -17.3);
+        architectureGroup.add(room3FloorRing);
+
+        // Carteles de seguridad en pasillos
+        function buildCorridorPosters(list) {
+            list.forEach(cfg => {
+                const p = makeTextPlane(1.18, 0.72, (ctx, w, h) => {
+                    ctx.fillStyle = '#0b1324';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.strokeStyle = cfg.accent;
+                    ctx.lineWidth = 8;
+                    ctx.strokeRect(6, 6, w - 12, h - 12);
+                    ctx.fillStyle = cfg.accent;
+                    ctx.font = '900 22px Inter, Arial';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(cfg.badge, 28, 50);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 30px Inter, Arial';
+                    ctx.fillText(cfg.title, 28, 102);
+
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.font = '600 22px Inter, Arial';
+                    const words = cfg.body.split(' ');
+                    let line = '';
+                    let y = 154;
+                    words.forEach(word => {
+                        const test = line + word + ' ';
+                        if (ctx.measureText(test).width > w - 56) {
+                            ctx.fillText(line, 28, y);
+                            line = word + ' ';
+                            y += 32;
+                        } else {
+                            line = test;
+                        }
+                    });
+                    ctx.fillText(line, 28, y);
+                });
+                p.mesh.position.set(cfg.side * 1.05, 1.58, cfg.z);
+                p.mesh.rotation.y = cfg.side === -1 ? Math.PI / 2 : -Math.PI / 2;
+                architectureGroup.add(p.mesh);
+
+                if (cfg.imageUrl) {
+                    const loader = new THREE.TextureLoader();
+                    loader.load(cfg.imageUrl, imgTex => {
+                        p.mesh.material.map = imgTex;
+                        p.mesh.material.needsUpdate = true;
+                    });
+                }
+            });
+        }
+        buildCorridorPosters(CORRIDOR_POSTERS.corridor1);
+        buildCorridorPosters(CORRIDOR_POSTERS.corridor2);
+
+        // Polvo ambiental sutil
+        const dustCount = 90;
+        const dustPositions = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+            dustPositions[i * 3] = (Math.random() - 0.5) * 5.0;
+            dustPositions[i * 3 + 1] = 0.4 + Math.random() * 2.5;
+            dustPositions[i * 3 + 2] = 2.0 - Math.random() * 21.0;
+        }
+        const dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+        const dustPoints = new THREE.Points(
+            dustGeo,
+            new THREE.PointsMaterial({ color: 0xfde68a, size: 0.018, transparent: true, opacity: 0.32 })
+        );
+        scene.add(dustPoints);
+
+        // ============================================================================
+        // 7. GEOMETRÍAS 3D DE PROBETAS DE SOLDADURA
+        // ============================================================================
+        function createBeveledButtPlates(isVertical) {
+            const group = new THREE.Group();
+            const length = 0.28, plateWidth = 0.085, thickness = 0.014, rootFace = 0.003;
+            const bevelHeight = thickness - rootFace;
+            const bevelRun = bevelHeight * Math.tan(Math.PI / 6);
+            const z0 = 0.0014;
+
+            const rightShape = new THREE.Shape();
+            rightShape.moveTo(z0, -thickness / 2);
+            rightShape.lineTo(z0 + plateWidth, -thickness / 2);
+            rightShape.lineTo(z0 + plateWidth, thickness / 2);
+            rightShape.lineTo(z0 + bevelRun, thickness / 2);
+            rightShape.lineTo(z0, -thickness / 2 + rootFace);
+            rightShape.closePath();
+
+            const leftShape = new THREE.Shape();
+            leftShape.moveTo(-z0, -thickness / 2);
+            leftShape.lineTo(-z0, -thickness / 2 + rootFace);
+            leftShape.lineTo(-z0 - bevelRun, thickness / 2);
+            leftShape.lineTo(-z0 - plateWidth, thickness / 2);
+            leftShape.lineTo(-z0 - plateWidth, -thickness / 2);
+            leftShape.closePath();
+
+            const geoA = new THREE.ExtrudeGeometry(rightShape, { depth: length, bevelEnabled: false });
+            const geoB = new THREE.ExtrudeGeometry(leftShape, { depth: length, bevelEnabled: false });
+            geoA.translate(0, 0, -length / 2);
+            geoB.translate(0, 0, -length / 2);
+
+            const mA = new THREE.Mesh(geoA, steelMat);
+            const mB = new THREE.Mesh(geoB, steelMat);
+            mA.rotation.y = Math.PI / 2;
+            mB.rotation.y = Math.PI / 2;
+            group.add(mA, mB);
+
+            if (isVertical) {
+                group.rotation.z = Math.PI / 2;
+                group.rotation.y = Math.PI / 2;
+            }
+            return group;
+        }
+
+        function createFilletTPlates() {
+            const g = new THREE.Group();
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.012, 0.15), steelMat);
+            const web = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.11, 0.012), steelMat);
+            web.position.set(0, 0.055, 0);
+            g.add(base, web);
+            return g;
+        }
+
+        function createLapJointPlates() {
+            const g = new THREE.Group();
+            const bot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.012, 0.10), steelMat);
+            bot.position.set(0, -0.006, 0.025);
+            const top = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.012, 0.10), steelMat);
+            top.position.set(0, 0.006, -0.025);
+            const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.012), bevelMat);
+            edge.position.set(0, 0.006, 0.0255);
+            g.add(bot, top, edge);
+            return g;
+        }
+
+        function createPlugJointPlates() {
+            const g = new THREE.Group();
+            const len = 0.26, w = 0.13, t = 0.012;
+            const bot = new THREE.Mesh(new THREE.BoxGeometry(len, t, w), steelMat);
+            bot.position.set(0, -t / 2, 0);
+            g.add(bot);
+
+            const topShape = new THREE.Shape();
+            topShape.moveTo(-len / 2, -w / 2);
+            topShape.lineTo(len / 2, -w / 2);
+            topShape.lineTo(len / 2, w / 2);
+            topShape.lineTo(-len / 2, w / 2);
+            topShape.closePath();
+
+            const h1 = new THREE.Path();
+            h1.absarc(-0.065, 0, 0.02, 0, Math.PI * 2, true);
+            topShape.holes.push(h1);
+            const h2 = new THREE.Path();
+            h2.absarc(0, 0, 0.02, 0, Math.PI * 2, true);
+            topShape.holes.push(h2);
+            const h3 = new THREE.Path();
+            h3.absarc(0.065, 0, 0.02, 0, Math.PI * 2, true);
+            topShape.holes.push(h3);
+
+            const topGeo = new THREE.ExtrudeGeometry(topShape, { depth: t, bevelEnabled: false });
+            topGeo.rotateX(Math.PI / 2);
+            topGeo.translate(0, t, 0);
+            g.add(new THREE.Mesh(topGeo, steelMat));
+
+            const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, t * 0.9, 20), weldBeadMat);
+            plug.position.set(-0.065, t * 0.45, 0);
+            g.add(plug);
+            return g;
+        }
+
+        function createSurfacingPlates() {
+            const g = new THREE.Group();
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.018, 0.15), steelMat);
+            g.add(base);
+            [-0.032, 0, 0.032].forEach(zPos => {
+                for (let i = 0; i < 16; i++) {
+                    const b = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 10, 8), weldBeadMat);
+                    b.position.set(-0.10 + (i / 15) * 0.20, 0.011, zPos);
+                    b.scale.set(0.85, 0.52, 1.35);
+                    g.add(b);
+                }
+            });
+            return g;
+        }
+
+        function buildGeometryByType(type) {
+            if (type === 'butt_plate') return createBeveledButtPlates(false);
+            if (type === 'butt_plate_vertical') return createBeveledButtPlates(true);
+            if (type === 'fillet_t') return createFilletTPlates();
+            if (type === 'lap_joint') return createLapJointPlates();
+            if (type === 'plug_joint') return createPlugJointPlates();
+            if (type === 'surfacing_joint') return createSurfacingPlates();
+            return createBeveledButtPlates(false);
+        }
+
+        // Pinza portaelectrodos SMAW-111 reutilizable
+        function buildSMAWStinger() {
+            const g = new THREE.Group();
+            const rodLen = 0.21;
+            const fluxGeo = new THREE.CylinderGeometry(0.0032, 0.0032, rodLen, 12);
+            fluxGeo.translate(0, rodLen / 2 + 0.003, 0);
+            const flux = new THREE.Mesh(fluxGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+            const tipGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.006, 10);
+            tipGeo.translate(0, 0.003, 0);
+            const tip = new THREE.Mesh(tipGeo, new THREE.MeshBasicMaterial({ color: 0xffedd5 }));
+            const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.032, 0.018), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.85 }));
+            jaw.position.set(0.008, rodLen + 0.005, 0);
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.13, 12), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.55, metalness: 0.15 }));
+            handle.rotation.z = -Math.PI / 3;
+            handle.position.set(0.058, rodLen + 0.038, 0);
+            g.add(flux, tip, jaw, handle);
+            return g;
+        }
+
+        // Sistema de simulación de soldeo instanciable (usado en Sala 2 y Sala 3)
+        function createWeldingRig(scale = 1.0) {
+            const root = new THREE.Group();
+            root.scale.setScalar(scale);
+
+            const wpGroup = new THREE.Group();
+            root.add(wpGroup);
+
+            const stinger = buildSMAWStinger();
+            root.add(stinger);
+
+            const arcLight = new THREE.PointLight(0x38bdf8, 2.8, 3.2);
+            root.add(arcLight);
+
+            const arcCore = new THREE.Mesh(
+                new THREE.SphereGeometry(0.010, 10, 10),
+                new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+            );
+            root.add(arcCore);
+
+            // Chispas
+            const sparkCount = 26;
+            const sparkPos = new Float32Array(sparkCount * 3);
+            const sparkVel = [];
+            for (let i = 0; i < sparkCount; i++) sparkVel.push(new THREE.Vector3());
+            const sparkGeo = new THREE.BufferGeometry();
+            sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+            const sparks = new THREE.Points(
+                sparkGeo,
+                new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.008, transparent: true, opacity: 0.9 })
+            );
+            root.add(sparks);
+
+            // Humo tenue ascendente
+            const smokeCount = 10;
+            const smokePos = new Float32Array(smokeCount * 3);
+            const smokeGeo = new THREE.BufferGeometry();
+            smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+            const smoke = new THREE.Points(
+                smokeGeo,
+                new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.038, transparent: true, opacity: 0.22 })
+            );
+            root.add(smoke);
+
+            // Flecha verde de dirección
+            const arrowGroup = new THREE.Group();
+            const arrowMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.075, 8), arrowMat);
+            const head = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.022, 10), arrowMat);
+            head.position.y = 0.048;
+            const arrowMesh = new THREE.Group();
+            arrowMesh.add(shaft, head);
+            arrowGroup.add(arrowMesh);
+            root.add(arrowGroup);
+
+            const ripples = [];
+            let currentPosData = null;
+
+            function loadPosition(posData) {
+                currentPosData = posData;
+                while (wpGroup.children.length > 0) wpGroup.remove(wpGroup.children[0]);
+                ripples.length = 0;
+
+                if (!posData) return;
+                wpGroup.rotation.set(posData.plateRot.x, posData.plateRot.y, posData.plateRot.z);
+                wpGroup.add(buildGeometryByType(posData.geometryType));
+
+                const rGeo = new THREE.SphereGeometry(0.009, 10, 8);
+                for (let i = 0; i < 28; i++) {
+                    const m = new THREE.Mesh(rGeo, new THREE.MeshStandardMaterial({
+                        color: 0xcbd5e1, roughness: 0.35, metalness: 0.75, emissive: 0x000000, emissiveIntensity: 0
+                    }));
+                    m.scale.set(0.75, 0.65, 1.25);
+                    m.visible = false;
+                    wpGroup.add(m);
+                    ripples.push(m);
+                }
+
+                // Orientar flecha de dirección
+                const s = new THREE.Vector3(...posData.weldPath.start);
+                const e = new THREE.Vector3(...posData.weldPath.end);
+                const wMat = new THREE.Matrix4().makeRotationFromEuler(
+                    new THREE.Euler(posData.plateRot.x, posData.plateRot.y, posData.plateRot.z)
+                );
+                const ws = s.clone().applyMatrix4(wMat);
+                const we = e.clone().applyMatrix4(wMat);
+                const dir = new THREE.Vector3().subVectors(we, ws).normalize();
+                const mid = new THREE.Vector3().addVectors(ws, we).multiplyScalar(0.5);
+                mid.add(new THREE.Vector3(0, 0.055, 0.055));
+                arrowMesh.position.copy(mid);
+                if (dir.lengthSq() > 0.0001) {
+                    arrowMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+                }
+            }
+
+            function update(dt, elapsed, progress) {
+                if (!currentPosData || !root.visible) return;
+                const s = new THREE.Vector3(...currentPosData.weldPath.start);
+                const e = new THREE.Vector3(...currentPosData.weldPath.end);
+                const localTip = s.clone().lerp(e, progress);
+
+                if (currentPosData.weaveMode === 'vertical_up') {
+                    localTip.x += Math.sin(elapsed * 16) * 0.008;
+                } else if (currentPosData.weaveMode === 'vertical_up_fillet') {
+                    const osc = Math.sin(elapsed * 16) * 0.006;
+                    localTip.y -= osc;
+                    localTip.z += osc;
+                } else {
+                    localTip.y += Math.sin(elapsed * 20) * 0.0012;
+                }
+
+                const wMat = new THREE.Matrix4().makeRotationFromEuler(
+                    new THREE.Euler(currentPosData.plateRot.x, currentPosData.plateRot.y, currentPosData.plateRot.z)
+                );
+                const tipPos = localTip.clone().applyMatrix4(wMat);
+
+                stinger.position.copy(tipPos);
+                stinger.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), currentPosData.electrodeVec);
+                arcCore.position.copy(tipPos);
+                arcLight.position.copy(tipPos);
+                arcLight.intensity = 2.4 + Math.sin(elapsed * 55) * 0.9;
+
+                for (let i = 0; i < ripples.length; i++) {
+                    const rn = i / ripples.length;
+                    const m = ripples[i];
+                    if (rn <= progress) {
+                        m.visible = true;
+                        m.position.copy(s.clone().lerp(e, rn));
+                        const heat = 1 - (progress - rn) * 4.0;
+                        if (heat > 0) {
+                            m.material.emissive.setHSL(0.07 * heat, 1.0, 0.45 * heat);
+                            m.material.emissiveIntensity = heat * 1.9;
+                        } else {
+                            m.material.emissiveIntensity = 0;
+                        }
+                    } else {
+                        m.visible = false;
+                    }
+                }
+
+                // Chispas
+                const spAttr = sparkGeo.attributes.position;
+                for (let i = 0; i < sparkCount; i++) {
+                    let sx = spAttr.getX(i), sy = spAttr.getY(i), sz = spAttr.getZ(i);
+                    if (Math.random() < 0.16 || sy < -0.22) {
+                        sx = tipPos.x; sy = tipPos.y; sz = tipPos.z;
+                        sparkVel[i].set((Math.random() - 0.5) * 0.4, (Math.random() - 0.2) * 0.4, (Math.random() - 0.5) * 0.4);
+                    } else {
+                        sx += sparkVel[i].x * dt;
+                        sy += sparkVel[i].y * dt;
+                        sz += sparkVel[i].z * dt;
+                        sparkVel[i].y -= 0.9 * dt;
+                    }
+                    spAttr.setXYZ(i, sx, sy, sz);
+                }
+                spAttr.needsUpdate = true;
+
+                // Humo ascendente
+                const smAttr = smokeGeo.attributes.position;
+                for (let i = 0; i < smokeCount; i++) {
+                    let mx = smAttr.getX(i), my = smAttr.getY(i), mz = smAttr.getZ(i);
+                    if (my > tipPos.y + 0.45 || my < tipPos.y - 0.05 || Math.random() < 0.04) {
+                        mx = tipPos.x + (Math.random() - 0.5) * 0.03;
+                        my = tipPos.y + 0.02;
+                        mz = tipPos.z + (Math.random() - 0.5) * 0.03;
+                    } else {
+                        my += dt * 0.22;
+                        mx += Math.sin(elapsed * 2 + i) * dt * 0.03;
+                    }
+                    smAttr.setXYZ(i, mx, my, mz);
+                }
+                smAttr.needsUpdate = true;
+            }
+
+            return { root, loadPosition, update };
+        }
+
+        // ============================================================================
+        // 8. SALA 1: MESA DE PROBETAS + ARMARIO METÁLICO CON CASILLEROS
+        // ============================================================================
+        const room1Group = new THREE.Group();
+        scene.add(room1Group);
+
+        // Mesa de trabajo (frente al jugador)
+        const table1 = new THREE.Group();
+        table1.position.set(-0.55, 0, -0.35);
+        const t1Top = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.06, 0.72), tableTopMat);
+        t1Top.position.y = 0.86;
+        table1.add(t1Top);
+        [[-0.68, -0.30], [0.68, -0.30], [-0.68, 0.30], [0.68, 0.30]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.86, 0.06), darkMetalMat);
+            leg.position.set(lx, 0.43, lz);
+            table1.add(leg);
+        });
+        room1Group.add(table1);
+        addCollider(-1.35, 0.25, -0.75, 0.05);
+
+        // Armario metálico industrial con 5 casilleros (a la derecha, girado ligeramente hacia el centro)
+        const cabinetGroup = new THREE.Group();
+        cabinetGroup.position.set(1.28, 0, -0.58);
+        cabinetGroup.rotation.y = -0.38;
+
+        const cabBody = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.72, 0.48), darkMetalMat);
+        cabBody.position.y = 0.86;
+        cabinetGroup.add(cabBody);
+
+        const cabHeader = makeTextPlane(1.24, 0.20, (ctx, w, h) => {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(4, 4, w - 8, h - 8);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '900 34px Inter, Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('ARMARIO DE JUNTAS • CLASIFICA 5 / 5', w / 2, h * 0.66);
+        });
+        cabHeader.mesh.position.set(0, 1.84, 0.20);
+        cabinetGroup.add(cabHeader.mesh);
+
+        const lockerSlots = [];
+        const slotCoords = [
+            [-0.41, 1.38], [0, 1.38], [0.41, 1.38],
+            [-0.22, 0.82], [0.22, 0.82]
+        ];
+
+        JOINT_TYPES.forEach((jt, idx) => {
+            const [sx, sy] = slotCoords[idx];
+            const slotGroup = new THREE.Group();
+            slotGroup.position.set(sx, sy, 0.06);
+
+            // Interior hueco oscuro
+            const recess = new THREE.Mesh(
+                new THREE.BoxGeometry(0.35, 0.32, 0.36),
+                new THREE.MeshStandardMaterial({ color: 0x090f1d, roughness: 0.9 })
+            );
+            slotGroup.add(recess);
+
+            // Borde rectangular limpio con EdgesGeometry (sin líneas diagonales)
+            const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.36, 0.33, 0.37));
+            const highlightMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 });
+            const highlightLines = new THREE.LineSegments(edgeGeo, highlightMat);
+            slotGroup.add(highlightLines);
+
+            // Etiqueta del casillero
+            const lbl = makeTextPlane(0.34, 0.09, (ctx, w, h) => {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(3, 3, w - 6, h - 6);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '900 44px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(jt.shortName, w / 2, h * 0.70);
+            });
+            lbl.mesh.position.set(0, -0.21, 0.20);
+            slotGroup.add(lbl.mesh);
+
+            // LED de estado
+            const ledMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 10), ledMat);
+            led.position.set(0.15, 0.14, 0.19);
+            slotGroup.add(led);
+
+            // Hitbox invisible para facilitar raycast y suelta
+            const hitBox = new THREE.Mesh(
+                new THREE.BoxGeometry(0.38, 0.38, 0.42),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            hitBox.userData = { isLockerSlot: true, slotIndex: idx };
+            slotGroup.add(hitBox);
+
+            cabinetGroup.add(slotGroup);
+            lockerSlots.push({
+                jointId: jt.id,
+                jointData: jt,
+                slotGroup,
+                hitBox,
+                highlightMat,
+                ledMat,
+                occupied: false
+            });
+        });
+
+        room1Group.add(cabinetGroup);
+        addCollider(0.65, 1.95, -1.05, -0.10);
+
+        // Probetas de la Sala 1 sobre la mesa
+        const room1Pieces = [];
+
+        function spawnRoom1Pieces() {
+            room1Pieces.forEach(p => {
+                if (p.group.parent) p.group.parent.remove(p.group);
+            });
+            room1Pieces.length = 0;
+
+            const shuffled = [...JOINT_TYPES].sort(() => Math.random() - 0.5);
+            shuffled.forEach((jt, idx) => {
+                const holder = new THREE.Group();
+                const geoGroup = buildGeometryByType(jt.geometryType);
+                geoGroup.scale.setScalar(1.12);
+                holder.add(geoGroup);
+
+                // Hitbox invisible ligeramente generosa para agarrar fácil en VR/PC
+                const hit = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.32, 0.16, 0.22),
+                    new THREE.MeshBasicMaterial({ visible: false })
+                );
+                hit.position.y = 0.04;
+                holder.add(hit);
+
+                const col = idx % 3;
+                const row = Math.floor(idx / 3);
+                const homeX = -0.55 + (row === 0 ? (col - 1) * 0.46 : (col === 0 ? -0.24 : 0.24));
+                const homeZ = -0.35 + (row === 0 ? -0.15 : 0.16);
+                const homeY = 0.915;
+
+                holder.position.set(homeX, homeY, homeZ);
+                holder.userData = {
+                    isJointPiece: true,
+                    jointData: jt,
+                    homePos: new THREE.Vector3(homeX, homeY, homeZ),
+                    placed: false
+                };
+                room1Group.add(holder);
+                room1Pieces.push({ group: holder, data: jt });
+            });
+        }
+
+        // ============================================================================
+        // 9. SALA 2: CABINA AWS / ASME (PEDESTAL + ATRILES + LECTORES + PANEL CONTROL)
+        // ============================================================================
+        const room2Group = new THREE.Group();
+        scene.add(room2Group);
+
+        const room2Workstation = new THREE.Group();
+        room2Workstation.position.set(0, 0, -8.85);
+        room2Group.add(room2Workstation);
+
+        // Pedestal central
+        const ped2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.92, 0.58), darkMetalMat);
+        ped2.position.set(0, 0.46, 0);
+        room2Workstation.add(ped2);
+        addCollider(-0.42, 0.42, -9.25, -8.45);
+
+        // Rig de soldeo Sala 2
+        const room2WeldRig = createWeldingRig(1.42);
+        room2WeldRig.root.position.set(0, 1.32, 0);
+        room2Workstation.add(room2WeldRig.root);
+
+        // Cartel de tanda activa encima del pedestal
+        const r2Banner = makeTextPlane(0.95, 0.16, (ctx, w, h) => {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(4, 4, w - 8, h - 8);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '900 34px Inter, Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('SERIE G — CHAPAS A TOPE', w / 2, h * 0.68);
+        });
+        r2Banner.mesh.position.set(0, 1.98, 0);
+        room2Workstation.add(r2Banner.mesh);
+
+        function updateRoom2Banner() {
+            const { ctx, canvas, tex } = r2Banner;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = appState.room2Series === 'G' ? '#f59e0b' : '#38bdf8';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+            ctx.fillStyle = appState.room2Series === 'G' ? '#fbbf24' : '#38bdf8';
+            ctx.font = '900 32px Inter, Arial';
+            ctx.textAlign = 'center';
+            const txt = appState.room2Done
+                ? '✓ CABINA AWS COMPLETADA'
+                : (appState.room2Series === 'G' ? 'TANDA A • SERIE G (A TOPE)' : 'TANDA B • SERIE F (ÁNGULO)');
+            ctx.fillText(txt, canvas.width / 2, canvas.height * 0.68);
+            tex.needsUpdate = true;
+        }
+
+        // Dos lectores frontales inclinados hacia el jugador (+0.38 rad)
+        const room2Readers = [];
+        function createReaderSlot(type, xPos, labelTxt, accentHex) {
+            const rg = new THREE.Group();
+            rg.position.set(xPos, 0.95, 0.34);
+            rg.rotation.x = 0.38;
+
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.22), darkMetalMat);
+            rg.add(base);
+
+            // Marco rectangular limpio (sin líneas diagonales)
+            const eGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.37, 0.06, 0.23));
+            const hMat = new THREE.LineBasicMaterial({ color: accentHex, transparent: true, opacity: 0.5 });
+            rg.add(new THREE.LineSegments(eGeo, hMat));
+
+            const lbl = makeTextPlane(0.32, 0.16, (ctx, w, h) => {
+                ctx.fillStyle = '#090f1d';
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = accentHex;
+                ctx.font = '900 36px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(labelTxt, w / 2, h * 0.62);
+            });
+            lbl.mesh.rotation.x = -Math.PI / 2;
+            lbl.mesh.position.y = 0.022;
+            rg.add(lbl.mesh);
+
+            const hit = new THREE.Mesh(
+                new THREE.BoxGeometry(0.38, 0.16, 0.26),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            hit.position.y = 0.05;
+            hit.userData = { isReaderSlot: true, readerType: type };
+            rg.add(hit);
+
+            room2Workstation.add(rg);
+            room2Readers.push({ type, group: rg, hitBox: hit, highlightMat: hMat, defaultColor: accentHex });
+        }
+        createReaderSlot('AWS', -0.22, 'CÓDIGO AWS', '#f59e0b');
+        createReaderSlot('NAME', 0.22, 'DENOMINACIÓN', '#38bdf8');
+
+        // Atriles laterales ergonómicos con tablero propio (sin solapes)
+        function createLectern(xPos, rotY, title, accent) {
+            const lg = new THREE.Group();
+            lg.position.set(xPos, 0, 0.25);
+            lg.rotation.y = rotY;
+
+            const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), darkMetalMat);
+            stand.position.y = 0.425;
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.36), darkMetalMat);
+            foot.position.y = 0.025;
+            const board = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.88, 0.05), tableTopMat);
+            board.position.set(0, 1.24, 0);
+            board.rotation.x = -0.18;
+            lg.add(stand, foot, board);
+
+            const hdr = makeTextPlane(0.56, 0.10, (ctx, w, h) => {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = accent;
+                ctx.font = '900 36px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(title, w / 2, h * 0.70);
+            });
+            hdr.mesh.position.set(0, 0.37, 0.03);
+            board.add(hdr.mesh);
+
+            room2Workstation.add(lg);
+            return board;
+        }
+
+        const lecternAwsBoard = createLectern(-0.92, 0.42, 'CÓDIGOS AWS', '#fbbf24');
+        const lecternNameBoard = createLectern(0.92, -0.42, 'DENOMINACIONES', '#38bdf8');
+        addCollider(-1.25, -0.58, -8.90, -8.25);
+        addCollider(0.58, 1.25, -8.90, -8.25);
+
+        const room2Plates = [];
+
+        function createMagneticPlate(plateType, value, displayText, accentHex) {
+            const pg = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.022), darkMetalMat);
+            pg.add(body);
+
+            const face = makeTextPlane(0.30, 0.095, (ctx, w, h) => {
+                ctx.fillStyle = '#0b1324';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = accentHex;
+                ctx.lineWidth = 8;
+                ctx.strokeRect(4, 4, w - 8, h - 8);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = displayText.length > 14 ? '900 34px Inter, Arial' : '900 48px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(displayText, w / 2, h * 0.68);
+            });
+            face.mesh.position.z = 0.013;
+            pg.add(face.mesh);
+
+            const hit = new THREE.Mesh(
+                new THREE.BoxGeometry(0.34, 0.13, 0.06),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            pg.add(hit);
+
+            pg.userData = {
+                isAwsPlate: true,
+                plateType,
+                value,
+                displayText,
+                homeParent: null,
+                homePos: new THREE.Vector3(),
+                homeRot: new THREE.Euler(),
+                inReader: null
+            };
+            return pg;
+        }
+
+        function spawnRoom2PlatesForSeries(series) {
+            room2Plates.forEach(p => {
+                if (p.parent) p.parent.remove(p);
+            });
+            room2Plates.length = 0;
+            appState.readerAwsPlate = null;
+            appState.readerNamePlate = null;
+
+            const list = AWS_POSITIONS.filter(p => p.series === series);
+            const shuffledAws = [...list].sort(() => Math.random() - 0.5);
+            const shuffledNames = [...list].sort(() => Math.random() - 0.5);
+
+            shuffledAws.forEach((pos, idx) => {
+                const p = createMagneticPlate('AWS', pos.aws, pos.aws, '#f59e0b');
+                const y = 0.22 - idx * 0.135;
+                p.position.set(0, y, 0.042);
+                p.userData.homeParent = lecternAwsBoard;
+                p.userData.homePos.copy(p.position);
+                p.userData.homeRot.copy(p.rotation);
+                lecternAwsBoard.add(p);
+                room2Plates.push(p);
+            });
+
+            shuffledNames.forEach((pos, idx) => {
+                const p = createMagneticPlate('NAME', pos.commonName, pos.commonName, '#38bdf8');
+                const y = 0.22 - idx * 0.135;
+                p.position.set(0, y, 0.042);
+                p.userData.homeParent = lecternNameBoard;
+                p.userData.homePos.copy(p.position);
+                p.userData.homeRot.copy(p.rotation);
+                lecternNameBoard.add(p);
+                room2Plates.push(p);
+            });
+        }
+
+        function returnPlateHome(plate) {
+            if (!plate || !plate.userData.homeParent) return;
+            plate.userData.homeParent.add(plate);
+            plate.position.copy(plate.userData.homePos);
+            plate.rotation.copy(plate.userData.homeRot);
+            if (appState.readerAwsPlate === plate) appState.readerAwsPlate = null;
+            if (appState.readerNamePlate === plate) appState.readerNamePlate = null;
+            plate.userData.inReader = null;
+        }
+
+        // ============================================================================
+        // 10. SALA 3: LA RUEDA DEL RELOJ 3D (ISO 6947) + PANEL FINAL INCLUSIVO
+        // ============================================================================
+        const room3Group = new THREE.Group();
+        scene.add(room3Group);
+
+        const room3Workstation = new THREE.Group();
+        room3Workstation.position.set(0, 0, -17.65);
+        room3Group.add(room3Workstation);
+
+        const wheelGroup = new THREE.Group();
+        wheelGroup.position.set(0, 1.48, 0);
+        room3Workstation.add(wheelGroup);
+
+        // Aro exterior de la Rueda ISO 6947
+        const wheelRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.66, 0.018, 12, 64),
+            new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.3, metalness: 0.7 })
+        );
+        wheelGroup.add(wheelRing);
+
+        // Cabecera sobre la Rueda
+        const r3Header = makeTextPlane(1.15, 0.17, (ctx, w, h) => {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(4, 4, w - 8, h - 8);
+            ctx.fillStyle = '#67e8f9';
+            ctx.font = '900 30px Inter, Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('FASE 3A • OBSERVA LA PROBETA Y MARCA ISO', w / 2, h * 0.68);
+        });
+        r3Header.mesh.position.set(0, 0.94, 0);
+        wheelGroup.add(r3Header.mesh);
+
+        // Rig de soldeo en el eje central (Fase 3A)
+        const room3WeldRig = createWeldingRig(1.18);
+        room3WeldRig.root.position.set(0, 0, 0.08);
+        wheelGroup.add(room3WeldRig.root);
+
+        // Visor central de denominación técnica (Fase 3B)
+        const r3DenomPlate = makeTextPlane(0.76, 0.34, (ctx, w, h) => {
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+        });
+        r3DenomPlate.mesh.position.set(0, 0, 0.08);
+        r3DenomPlate.mesh.visible = false;
+        wheelGroup.add(r3DenomPlate.mesh);
+
+        // Nodos interactivos PA, PB, PC, PD, PE, PF, PG — completamente rectos de frente y sin flechas
+        const isoWheelNodes = [];
+        ISO_WHEEL_ITEMS.forEach(item => {
+            const ng = new THREE.Group();
+            ng.position.set(item.pos2D[0], item.pos2D[1], 0.04);
+
+            // Base circular metálica orientada hacia el frente
+            const cyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.115, 0.115, 0.036, 28),
+                darkMetalMat
+            );
+            cyl.rotation.x = Math.PI / 2;
+            ng.add(cyl);
+
+            // Cara frontal circular con el texto completamente derecho
+            const faceCanvas = document.createElement('canvas');
+            faceCanvas.width = 256;
+            faceCanvas.height = 256;
+            const fCtx = faceCanvas.getContext('2d');
+            fCtx.fillStyle = '#0b1324';
+            fCtx.beginPath();
+            fCtx.arc(128, 128, 120, 0, Math.PI * 2);
+            fCtx.fill();
+            fCtx.strokeStyle = item.color;
+            fCtx.lineWidth = 14;
+            fCtx.stroke();
+            fCtx.fillStyle = '#ffffff';
+            fCtx.font = '900 92px Inter, Arial';
+            fCtx.textAlign = 'center';
+            fCtx.textBaseline = 'middle';
+            fCtx.fillText(item.label, 128, 134);
+
+            const faceTex = new THREE.CanvasTexture(faceCanvas);
+            const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true });
+            const faceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.112, 28), faceMat);
+            faceMesh.position.z = 0.020;
+            ng.add(faceMesh);
+
+            const hit = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.135, 0.135, 0.08, 20),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            hit.rotation.x = Math.PI / 2;
+            hit.userData = { isIsoNode: true, isoItem: item, nodeGroup: ng };
+            ng.add(hit);
+
+            wheelGroup.add(ng);
+            isoWheelNodes.push({ item, group: ng, hitBox: hit });
+        });
+
+        // Pedestal inferior bajo la Rueda (con colisión)
+        const ped3 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.62, 20), darkMetalMat);
+        ped3.position.set(0, 0.31, 0);
+        room3Workstation.add(ped3);
+        addCollider(-0.42, 0.42, -18.05, -17.25);
+
+        // Panel Final Motivador e Inclusivo (sin referencias a homologación)
+        const passportData = makeTextPlane(1.92, 1.20, (ctx, w, h) => {
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+        });
+        const passportMesh = passportData.mesh;
+        passportMesh.position.set(0, 1.56, -18.85);
+        passportMesh.visible = false;
+        room3Group.add(passportMesh);
+
+        function getGradeFromReviewVisits(visits) {
+            if (visits === 0) return { score: '10 / 10 — ¡IMPECABLE!', msg: '¡Enhorabuena! Has superado todo el taller con gran soltura y sin repaso.', color: '#10b981' };
+            if (visits === 1) return { score: '9 / 10 — ¡EXCELENTE TRABAJO!', msg: '¡Muy bien! Solo necesitaste 1 visita de repaso en todo el recorrido.', color: '#34d399' };
+            if (visits === 2) return { score: '8 / 10 — ¡MUY BUEN TRABAJO!', msg: 'Demuestras un dominio muy sólido de las juntas y posiciones de soldeo.', color: '#38bdf8' };
+            if (visits <= 4) return { score: '7 / 10 — ¡BUEN PROGRESO!', msg: 'Cada paso por la Silla de Repaso suma aprendizaje. ¡Buen ritmo!', color: '#60a5fa' };
+            if (visits <= 6) return { score: '6 / 10 — ¡RETO CONSEGUIDO!', msg: 'Has completado todo el recorrido. ¡Con un poco más de práctica lo bordarás!', color: '#fbbf24' };
+            return { score: '5 / 10 — ¡OBJETIVO SUPERADO!', msg: '¡Seguiste adelante hasta el final! Cada intento te hace mejorar en el taller.', color: '#f59e0b' };
+        }
+
+        function drawPassportPlaque() {
+            const elapsedSec = Math.max(1, Math.round((Date.now() - appState.startTime) / 1000));
+            const mins = Math.floor(elapsedSec / 60);
+            const secs = String(elapsedSec % 60).padStart(2, '0');
+            const grade = getGradeFromReviewVisits(appState.reviewVisits);
+            const reinforcedArr = Array.from(appState.reinforcedTopics);
+            const reinforcedTxt = reinforcedArr.length > 0
+                ? 'Puntos reforzados: ' + reinforcedArr.slice(0, 4).join(', ') + (reinforcedArr.length > 4 ? '...' : '')
+                : 'Puntos reforzados: Ninguno (Sin repaso necesario)';
+
+            const { ctx, canvas, tex } = passportData;
+            const w = canvas.width, h = canvas.height;
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(8, 8, w - 16, h - 16);
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '900 15px Inter, Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('CIFP CERDEÑO • CFGM SOLDADURA Y CALDERERÍA • SMAW-111', w / 2, 36);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 24px Inter, Arial';
+            ctx.fillText('¡DESAFÍO DEL TALLER COMPLETADO!', w / 2, 72);
+
+            const badges = ['✓ TIPOS DE JUNTA', '✓ ASME / AWS', '✓ UNE-EN ISO 6947'];
+            badges.forEach((b, i) => {
+                const bx = 98 + i * 158;
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+                ctx.fillRect(bx - 72, 90, 144, 30);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(bx - 72, 90, 144, 30);
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = '900 12px Inter, Arial';
+                ctx.fillText(b, bx, 109);
+            });
+
+            ctx.fillStyle = grade.color;
+            ctx.font = '900 23px Inter, Arial';
+            ctx.fillText(grade.score, w / 2, 158);
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '600 13px Inter, Arial';
+            ctx.fillText(grade.msg, w / 2, 184);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '800 14px Inter, Arial';
+            ctx.fillText(`Tiempo: ${mins}:${secs}   •   Visitas Silla de Repaso: ${appState.reviewVisits}`, w / 2, 216);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 12px Inter, Arial';
+            ctx.fillText(reinforcedTxt, w / 2, 244);
+
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = '700 13px Inter, Arial';
+            ctx.fillText('¡Gracias por tu esfuerzo, tu aprendizaje y por cuidar la seguridad!', w / 2, 274);
+
+            ctx.fillStyle = '#64748b';
+            ctx.font = '700 11px Inter, Arial';
+            ctx.fillText('CC BY-NC-ND 4.0 • Autor: José Manuel García Agudín', w / 2, 302);
+
+            tex.needsUpdate = true;
+            passportMesh.visible = true;
+            wheelGroup.visible = false;
+        }
+
+        function updateRoom3Visuals() {
+            const { ctx, canvas, tex } = r3Header;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = appState.room3Phase === '3A' ? '#22d3ee' : '#f59e0b';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+            ctx.fillStyle = appState.room3Phase === '3A' ? '#67e8f9' : '#fbbf24';
+            ctx.font = '900 26px Inter, Arial';
+            ctx.textAlign = 'center';
+            const hdrTxt = appState.room3Phase === '3A'
+                ? 'FASE 3A • OBSERVA LA PROBETA Y MARCA ISO'
+                : 'FASE 3B • LEE LA DENOMINACIÓN Y MARCA ISO';
+            ctx.fillText(hdrTxt, canvas.width / 2, canvas.height * 0.68);
+            tex.needsUpdate = true;
+
+            if (appState.room3Done || !appState.room3Current) {
+                room3WeldRig.root.visible = false;
+                r3DenomPlate.mesh.visible = false;
+                return;
+            }
+
+            if (appState.room3Phase === '3A') {
+                const posData = AWS_POSITIONS.find(p => p.id === appState.room3Current.posId);
+                room3WeldRig.loadPosition(posData);
+                room3WeldRig.root.visible = true;
+                r3DenomPlate.mesh.visible = false;
+                appState.weldProgress = 0;
+            } else {
+                room3WeldRig.root.visible = false;
+                r3DenomPlate.mesh.visible = true;
+                const d = r3DenomPlate;
+                d.ctx.fillStyle = '#0b1324';
+                d.ctx.fillRect(0, 0, d.canvas.width, d.canvas.height);
+                d.ctx.strokeStyle = '#f59e0b';
+                d.ctx.lineWidth = 8;
+                d.ctx.strokeRect(6, 6, d.canvas.width - 12, d.canvas.height - 12);
+                d.ctx.fillStyle = '#fbbf24';
+                d.ctx.font = '800 26px Inter, Arial';
+                d.ctx.textAlign = 'center';
+                d.ctx.fillText('¿QUÉ CÓDIGO ISO ES?', d.canvas.width / 2, 62);
+                d.ctx.fillStyle = '#ffffff';
+                d.ctx.font = '900 44px Inter, Arial';
+                d.ctx.fillText(appState.room3Current.commonName, d.canvas.width / 2, 146);
+                d.tex.needsUpdate = true;
+            }
+        }
+
+        // ============================================================================
+        // 11. PANELES ESPACIALES DE CONTROL EN VR/AR (VOLUMEN, PASADA, ALTURA)
+        // ============================================================================
+        const spatialControlButtons = [];
+        const volumeBarMeshes = [];
+
+        function createSpatialControlPanel(parentGroup, xPos, yPos, zPos, rotY) {
+            const pg = new THREE.Group();
+            pg.position.set(xPos, yPos, zPos);
+            pg.rotation.y = rotY;
+
+            const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.50, 0.04), darkMetalMat);
+            pg.add(back);
+
+            const title = makeTextPlane(0.38, 0.08, (ctx, w, h) => {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '900 38px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('CONTROL TALLER XR', w / 2, h * 0.70);
+            });
+            title.mesh.position.set(0, 0.19, 0.024);
+            pg.add(title.mesh);
+
+            // Barra de volumen visual
+            const volBarBg = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.032), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+            volBarBg.position.set(0, 0.11, 0.023);
+            pg.add(volBarBg);
+            const volBarFill = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.028), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+            volBarFill.position.set(0, 0.11, 0.025);
+            pg.add(volBarFill);
+            volumeBarMeshes.push(volBarFill);
+
+            const btns = [
+                { action: 'vol_mute', label: '🔊/🔇', x: -0.12, y: 0.03, w: 0.11, h: 0.08, col: '#1e293b' },
+                { action: 'vol_down', label: '−', x: 0, y: 0.03, w: 0.10, h: 0.08, col: '#1e293b' },
+                { action: 'vol_up', label: '+', x: 0.12, y: 0.03, w: 0.10, h: 0.08, col: '#1e293b' },
+                { action: 'restart_pass', label: '↺ PASADA', x: 0, y: -0.075, w: 0.34, h: 0.08, col: '#0369a1' },
+                { action: 'height_down', label: '▼ ALTURA', x: -0.09, y: -0.175, w: 0.16, h: 0.08, col: '#334155' },
+                { action: 'height_up', label: '▲ ALTURA', x: 0.09, y: -0.175, w: 0.16, h: 0.08, col: '#334155' }
+            ];
+
+            btns.forEach(b => {
+                const bp = makeTextPlane(b.w, b.h, (ctx, w, h) => {
+                    ctx.fillStyle = b.col;
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 6;
+                    ctx.strokeRect(3, 3, w - 6, h - 6);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = b.label.length > 4 ? '900 54px Inter, Arial' : '900 84px Inter, Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(b.label, w / 2, h * 0.68);
+                });
+                bp.mesh.position.set(b.x, b.y, 0.026);
+                bp.mesh.userData = { isSpatialControl: true, action: b.action };
+                pg.add(bp.mesh);
+                spatialControlButtons.push(bp.mesh);
+            });
+
+            parentGroup.add(pg);
+        }
+
+        // Paneles despejados en Sala 2 y Sala 3
+        createSpatialControlPanel(room2Group, 1.72, 1.38, -8.95, -0.72);
+        createSpatialControlPanel(room3Group, 1.36, 1.38, -17.45, -0.58);
+
+        function refreshVolumeBars() {
+            const ratio = appState.soundEnabled ? Math.max(0.02, appState.arcVolume) : 0.02;
+            volumeBarMeshes.forEach(bar => {
+                bar.scale.x = ratio;
+                bar.position.x = -0.17 * (1 - ratio);
+                bar.material.color.setHex(appState.soundEnabled ? 0xf59e0b : 0x475569);
+            });
+            document.getElementById('btn-sound').textContent = appState.soundEnabled ? '🔊' : '🔇';
+        }
+
+        function handleSpatialControlAction(action) {
+            initAudio();
+            if (action === 'vol_mute') {
+                appState.soundEnabled = !appState.soundEnabled;
+                syncArcAudio();
+                refreshVolumeBars();
+            } else if (action === 'vol_down') {
+                appState.arcVolume = Math.max(0, +(appState.arcVolume - 0.15).toFixed(2));
+                if (appState.arcVolume === 0) appState.soundEnabled = false;
+                syncArcAudio();
+                refreshVolumeBars();
+            } else if (action === 'vol_up') {
+                appState.soundEnabled = true;
+                appState.arcVolume = Math.min(1, +(appState.arcVolume + 0.15).toFixed(2));
+                syncArcAudio();
+                refreshVolumeBars();
+            } else if (action === 'restart_pass') {
+                appState.weldProgress = 0;
+                playTone(620, 0.08, 'sine', 0.12);
+                showToast('↺ Pasada de soldeo reiniciada.');
+            } else if (action === 'height_up') {
+                appState.stationHeightOffset = Math.min(0.24, +(appState.stationHeightOffset + 0.06).toFixed(2));
+                room2Workstation.position.y = appState.stationHeightOffset;
+                room3Workstation.position.y = appState.stationHeightOffset;
+                playTone(540, 0.07, 'sine', 0.1);
+            } else if (action === 'height_down') {
+                appState.stationHeightOffset = Math.max(-0.24, +(appState.stationHeightOffset - 0.06).toFixed(2));
+                room2Workstation.position.y = appState.stationHeightOffset;
+                room3Workstation.position.y = appState.stationHeightOffset;
+                playTone(420, 0.07, 'sine', 0.1);
+            }
+        }
+
+        // ============================================================================
+        // 12. SILLAS DE REPASO (UNA EN CADA SALA EN ESQUINA DESPEJADA)
+        // ============================================================================
+        const reviewZones = {};
+        const reviewExitButtons3D = [];
+        let activeReviewSpinObj = null;
+
+        function createReviewCorner(roomNum, chairX, chairZ, rotY) {
+            const rg = new THREE.Group();
+            rg.position.set(chairX, 0, chairZ);
+            rg.rotation.y = rotY;
+
+            // Silla metálica industrial
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.46), tableTopMat);
+            seat.position.y = 0.48;
+            const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.05), darkMetalMat);
+            back.position.set(0, 0.72, -0.21);
+            rg.add(seat, back);
+            [[-0.20, -0.20], [0.20, -0.20], [-0.20, 0.20], [0.20, 0.20]].forEach(([lx, lz]) => {
+                const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.48, 0.04), darkMetalMat);
+                l.position.set(lx, 0.24, lz);
+                rg.add(l);
+            });
+
+            // Cartel luminoso "SILLA DE REPASO"
+            const sign = makeTextPlane(0.76, 0.16, (ctx, w, h) => {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(4, 4, w - 8, h - 8);
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = '900 42px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('SILLA DE REPASO', w / 2, h * 0.68);
+            });
+            sign.mesh.position.set(0, 2.22, -0.25);
+            rg.add(sign.mesh);
+
+            // Panel holográfico de repaso (visible solo durante el repaso, frente a la silla)
+            const panelGroup = new THREE.Group();
+            panelGroup.position.set(0, 1.38, 1.05);
+            panelGroup.rotation.y = Math.PI;
+            panelGroup.visible = false;
+
+            const panelInfo = makeTextPlane(1.08, 0.64, (ctx, w, h) => {
+                ctx.fillStyle = '#0b1324';
+                ctx.fillRect(0, 0, w, h);
+            });
+            panelGroup.add(panelInfo.mesh);
+
+            const previewSlot = new THREE.Group();
+            previewSlot.position.set(0, 0.48, 0.06);
+            panelGroup.add(previewSlot);
+
+            const exitBtn = makeTextPlane(0.68, 0.14, (ctx, w, h) => {
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#d1fae5';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(4, 4, w - 8, h - 8);
+                ctx.fillStyle = '#020617';
+                ctx.font = '900 34px Inter, Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('✓ ENTENDIDO, VOLVER AL PUESTO', w / 2, h * 0.68);
+            });
+            exitBtn.mesh.position.set(0, -0.43, 0.03);
+            exitBtn.mesh.userData = { isReviewExit: true };
+            panelGroup.add(exitBtn.mesh);
+            reviewExitButtons3D.push(exitBtn.mesh);
+
+            rg.add(panelGroup);
+            scene.add(rg);
+
+            // Colisión de la silla
+            addCollider(chairX - 0.30, chairX + 0.30, chairZ - 0.30, chairZ + 0.30);
+
+            reviewZones[roomNum] = {
+                group: rg,
+                panelGroup,
+                panelInfo,
+                previewSlot,
+                seatWorldPos: new THREE.Vector3(chairX, 0, chairZ),
+                lookYaw: rotY + Math.PI
+            };
+        }
+
+        // Esquinas despejadas para cada sala
+        createReviewCorner(1, -2.05, 1.85, 2.35);
+        createReviewCorner(2, -2.05, -6.95, 2.35);
+        createReviewCorner(3, -2.05, -15.65, 2.35);
+
+        function openReviewCorner(roomNum, title, subtitle, hintText, geometryType) {
+            if (appState.inReview) return;
+            appState.inReview = true;
+            appState.reviewVisits++;
+            appState.reinforcedTopics.add(title);
+            playErrorSound();
+
+            // Guardar pose para volver limpiamente
+            appState.reviewReturnPose = {
+                pos: playerRig.position.clone(),
+                rigRotY: playerRig.rotation.y,
+                camRotY: desktopYaw,
+                camRotX: desktopPitch
+            };
+
+            const rz = reviewZones[roomNum];
+            // Situar al jugador en la silla mirando al panel de repaso
+            const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), rz.group.rotation.y);
+            playerRig.position.set(
+                rz.seatWorldPos.x - forward.x * 0.12,
+                0,
+                rz.seatWorldPos.z - forward.z * 0.12
+            );
+            playerRig.rotation.y = rz.group.rotation.y + Math.PI;
+            desktopYaw = 0;
+            desktopPitch = -0.06;
+            camera.rotation.set(desktopPitch, desktopYaw, 0, 'YXZ');
+
+            // Dibujar ficha técnica
+            const { ctx, canvas, tex } = rz.panelInfo;
+            const w = canvas.width, h = canvas.height;
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(6, 6, w - 12, h - 12);
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '900 22px Inter, Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('MÓDULO DE REPASO • SILLA DE REPASO', w / 2, 42);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 34px Inter, Arial';
+            ctx.fillText(title, w / 2, 92);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '800 22px Inter, Arial';
+            ctx.fillText(subtitle, w / 2, 130);
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '600 20px Inter, Arial';
+            const words = hintText.split(' ');
+            let line = '';
+            let y = 178;
+            words.forEach(word => {
+                const test = line + word + ' ';
+                if (ctx.measureText(test).width > w - 52) {
+                    ctx.fillText(line, w / 2, y);
+                    line = word + ' ';
+                    y += 30;
+                } else {
+                    line = test;
+                }
+            });
+            ctx.fillText(line, w / 2, y);
+            tex.needsUpdate = true;
+
+            // Vista 3D giratoria de la pieza
+            while (rz.previewSlot.children.length > 0) rz.previewSlot.remove(rz.previewSlot.children[0]);
+            if (geometryType) {
+                const previewObj = buildGeometryByType(geometryType);
+                previewObj.scale.setScalar(1.35);
+                rz.previewSlot.add(previewObj);
+                activeReviewSpinObj = previewObj;
+            } else {
+                activeReviewSpinObj = null;
+            }
+
+            rz.panelGroup.visible = true;
+            document.getElementById('review-2d-bar').classList.remove('hidden');
+            syncArcAudio();
+        }
+
+        function exitReviewCorner() {
+            if (!appState.inReview) return;
+            appState.inReview = false;
+            activeReviewSpinObj = null;
+            Object.values(reviewZones).forEach(rz => { rz.panelGroup.visible = false; });
+            document.getElementById('review-2d-bar').classList.add('hidden');
+
+            if (appState.reviewReturnPose) {
+                playerRig.position.copy(appState.reviewReturnPose.pos);
+                playerRig.rotation.y = appState.reviewReturnPose.rigRotY;
+                desktopYaw = appState.reviewReturnPose.camRotY;
+                desktopPitch = appState.reviewReturnPose.camRotX;
+                camera.rotation.set(desktopPitch, desktopYaw, 0, 'YXZ');
+                appState.reviewReturnPose = null;
+            }
+
+            // Asegurar que las animaciones de Sala 2 y Sala 3 se reactivan limpiamente al volver
+            if (appState.activeRoom === 2 && !appState.room2Done && appState.room2Current) {
+                room2WeldRig.loadPosition(appState.room2Current);
+                room2WeldRig.root.visible = true;
+                appState.weldProgress = 0;
+            } else if (appState.activeRoom === 3 && !appState.room3Done && appState.room3Current) {
+                updateRoom3Visuals();
+            }
+            syncArcAudio();
+        }
+
+        // ============================================================================
+        // 13. LÓGICA DE PROGRESO DE LAS 3 SALAS Y PUERTAS
+        // ============================================================================
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(box._timer);
+            box._timer = setTimeout(() => box.classList.add('hidden'), 3600);
+        }
+
+        function updateHud() {
+            const titleEl = document.getElementById('hud-room-title');
+            const valEl = document.getElementById('hud-progress-value');
+            const hintEl = document.getElementById('hud-hint');
+
+            if (appState.activeRoom === 1) {
+                titleEl.textContent = 'Sala 1: Tipos de Junta';
+                valEl.textContent = `${appState.room1Solved} / 5`;
+                hintEl.textContent = appState.door1Open
+                    ? '✓ Puerta 1 abierta. Camina por el pasillo de seguridad hacia la Sala 2.'
+                    : 'Arrastra cada probeta de la mesa hacia su casillero correspondiente en el armario metálico.';
+            } else if (appState.activeRoom === 2) {
+                titleEl.textContent = `Sala 2: Cabina AWS (${appState.room2Series === 'G' ? 'Serie G' : 'Serie F'})`;
+                valEl.textContent = `${appState.room2SolvedCount} / 10`;
+                hintEl.textContent = appState.door2Open
+                    ? '✓ Puerta 2 abierta. Avanza por el pasillo hacia la Sala 3 (Rueda ISO 6947).'
+                    : 'Observa la soldadura y coloca la placa de Código AWS y su Denominación en los dos lectores.';
+            } else {
+                titleEl.textContent = appState.room3Done
+                    ? 'Sala 3: ¡Desafío Completado!'
+                    : `Sala 3: Rueda ISO 6947 (${appState.room3Phase})`;
+                valEl.textContent = `${appState.room3SolvedCount} / 14`;
+                hintEl.textContent = appState.room3Done
+                    ? '¡Misión cumplida! Consulta tu valoración final en el panel del CIFP Cerdeño.'
+                    : (appState.room3Phase === '3A'
+                        ? 'Fase 3A: Observa la posición de soldeo en el centro y pulsa su código ISO en la rueda.'
+                        : 'Fase 3B: Lee la denominación en el centro y marca su código ISO en la rueda.');
+            }
+        }
+
+        function unlockDoor1() {
+            if (appState.door1Open) return;
+            appState.door1Open = true;
+            door1Obj.beaconMat.color.setHex(0x10b981);
+            corr1LedMat.color.setHex(0x10b981);
+            playDoorSound();
+            showToast('🔓 ¡Puerta 1 desbloqueada! Camina por el pasillo hacia la Sala 2.');
+            updateHud();
+        }
+
+        function unlockDoor2() {
+            if (appState.door2Open) return;
+            appState.door2Open = true;
+            door2Obj.beaconMat.color.setHex(0x10b981);
+            corr2LedMat.color.setHex(0x10b981);
+            playDoorSound();
+            showToast('🔓 ¡Puerta 2 desbloqueada! Avanza por el pasillo hacia la Sala 3.');
+            updateHud();
+        }
+
+        function tryPlaceJointInLocker(pieceGroup, slot) {
+            if (slot.occupied || pieceGroup.userData.placed) {
+                pieceGroup.position.copy(pieceGroup.userData.homePos);
+                return;
+            }
+            if (pieceGroup.userData.jointData.id === slot.jointId) {
+                slot.occupied = true;
+                pieceGroup.userData.placed = true;
+                slot.slotGroup.add(pieceGroup);
+                pieceGroup.position.set(0, -0.02, 0.02);
+                pieceGroup.rotation.set(0, 0, 0);
+                pieceGroup.scale.setScalar(0.82);
+                slot.ledMat.color.setHex(0x10b981);
+                slot.highlightMat.color.setHex(0x10b981);
+                slot.highlightMat.opacity = 0.75;
+                playSnapSound();
+
+                appState.room1Solved++;
+                updateHud();
+                if (appState.room1Solved >= 5) {
+                    appState.room1Done = true;
+                    unlockDoor1();
+                }
+            } else {
+                // Error -> devolver probeta a la mesa y abrir Silla de Repaso
+                room1Group.add(pieceGroup);
+                pieceGroup.position.copy(pieceGroup.userData.homePos);
+                pieceGroup.rotation.set(0, 0, 0);
+                const jd = pieceGroup.userData.jointData;
+                openReviewCorner(1, jd.name, `Casillero correcto: ${jd.shortName}`, jd.hint, jd.geometryType);
+            }
+        }
+
+        function initRoom2() {
+            appState.room2Series = 'G';
+            appState.room2SolvedCount = 0;
+            appState.room2Done = false;
+            appState.room2Queue = AWS_POSITIONS.filter(p => p.series === 'G').sort(() => Math.random() - 0.5);
+            spawnRoom2PlatesForSeries('G');
+            nextRoom2Position();
+        }
+
+        function nextRoom2Position() {
+            if (appState.room2Queue.length === 0) {
+                if (appState.room2Series === 'G') {
+                    appState.room2Series = 'F';
+                    appState.room2Queue = AWS_POSITIONS.filter(p => p.series === 'F').sort(() => Math.random() - 0.5);
+                    spawnRoom2PlatesForSeries('F');
+                    showToast('✓ Serie G superada. Pasamos a la Tanda B: Serie F (Ángulo).');
+                } else {
+                    appState.room2Done = true;
+                    appState.room2Current = null;
+                    room2WeldRig.root.visible = false;
+                    updateRoom2Banner();
+                    unlockDoor2();
+                    syncArcAudio();
+                    return;
+                }
+            }
+            appState.room2Current = appState.room2Queue.shift();
+            room2WeldRig.loadPosition(appState.room2Current);
+            room2WeldRig.root.visible = true;
+            appState.weldProgress = 0;
+            updateRoom2Banner();
+            updateHud();
+            syncArcAudio();
+        }
+
+        function placePlateInReader(plate, reader) {
+            if (plate.userData.plateType !== reader.type) {
+                returnPlateHome(plate);
+                showToast(reader.type === 'AWS' ? 'Coloca aquí una placa de Código AWS.' : 'Coloca aquí una placa de Denominación.');
+                return;
+            }
+            // Si había otra placa en el lector, devolverla
+            if (reader.type === 'AWS' && appState.readerAwsPlate && appState.readerAwsPlate !== plate) {
+                returnPlateHome(appState.readerAwsPlate);
+            }
+            if (reader.type === 'NAME' && appState.readerNamePlate && appState.readerNamePlate !== plate) {
+                returnPlateHome(appState.readerNamePlate);
+            }
+
+            reader.group.add(plate);
+            plate.position.set(0, 0.04, 0);
+            plate.rotation.set(-Math.PI / 2, 0, 0);
+            plate.userData.inReader = reader.type;
+
+            if (reader.type === 'AWS') appState.readerAwsPlate = plate;
+            else appState.readerNamePlate = plate;
+            playSnapSound();
+
+            // Si ambos lectores están llenos, validar
+            if (appState.readerAwsPlate && appState.readerNamePlate && appState.room2Current) {
+                const cur = appState.room2Current;
+                const okAws = appState.readerAwsPlate.userData.value === cur.aws;
+                const okName = appState.readerNamePlate.userData.value === cur.commonName;
+                const pAws = appState.readerAwsPlate;
+                const pName = appState.readerNamePlate;
+
+                if (okAws && okName) {
+                    appState.room2SolvedCount++;
+                    playTone(880, 0.18, 'sine', 0.16);
+                    setTimeout(() => {
+                        returnPlateHome(pAws);
+                        returnPlateHome(pName);
+                        nextRoom2Position();
+                    }, 420);
+                } else {
+                    setTimeout(() => {
+                        returnPlateHome(pAws);
+                        returnPlateHome(pName);
+                        openReviewCorner(2, `${cur.aws} — ${cur.commonName}`, `Norma ASME / AWS • ISO ${cur.iso}`, cur.hint, cur.geometryType);
+                    }, 260);
+                }
+            }
+        }
+
+        function initRoom3() {
+            appState.room3Phase = '3A';
+            appState.room3SolvedCount = 0;
+            appState.room3Done = false;
+            passportMesh.visible = false;
+            wheelGroup.visible = true;
+            appState.room3Queue = [...ISO_WHEEL_ITEMS].sort(() => Math.random() - 0.5);
+            nextRoom3Challenge();
+        }
+
+        function nextRoom3Challenge() {
+            if (appState.room3Queue.length === 0) {
+                if (appState.room3Phase === '3A') {
+                    appState.room3Phase = '3B';
+                    appState.room3Queue = [...ISO_WHEEL_ITEMS].sort(() => Math.random() - 0.5);
+                    showToast('✓ Fase 3A superada. Ahora Fase 3B: identifica el código ISO por su denominación.');
+                } else {
+                    appState.room3Done = true;
+                    appState.room3Current = null;
+                    drawPassportPlaque();
+                    playDoorSound();
+                    showToast('🏆 ¡Enhorabuena! Has completado el Desafío 111-SMAW.');
+                    updateHud();
+                    syncArcAudio();
+                    return;
+                }
+            }
+            appState.room3Current = appState.room3Queue.shift();
+            updateRoom3Visuals();
+            updateHud();
+            syncArcAudio();
+        }
+
+        function handleIsoNodeSelection(isoItem) {
+            if (appState.room3Done || !appState.room3Current || appState.inReview) return;
+            const cur = appState.room3Current;
+            if (isoItem.code === cur.code) {
+                appState.room3SolvedCount++;
+                playSnapSound();
+                nextRoom3Challenge();
+            } else {
+                const posData = AWS_POSITIONS.find(p => p.id === cur.posId);
+                openReviewCorner(
+                    3,
+                    `ISO ${cur.code} — ${cur.commonName}`,
+                    `Equivalencia ASME: ${posData ? posData.aws : ''}`,
+                    posData ? posData.hint : cur.commonName,
+                    posData ? posData.geometryType : 'butt_plate'
+                );
+            }
+        }
+
+        // ============================================================================
+        // 14. INTERACCIÓN ESCRITORIO / TÁCTIL (ARRASTRE 3D + WASD + MIRAR)
+        // ============================================================================
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+        const dragPlane = new THREE.Plane();
+        const dragIntersect = new THREE.Vector3();
+        let desktopYaw = 0;
+        let desktopPitch = -0.06;
+
+        let isLooking = false;
+        let prevLookX = 0, prevLookY = 0;
+        let draggedObj = null;
+        let selectedObj = null;
+        let pointerDownPos = { x: 0, y: 0 };
+
+        const keysPressed = {};
+        window.addEventListener('keydown', e => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+            keysPressed[e.code] = true;
+        });
+        window.addEventListener('keyup', e => {
+            keysPressed[e.code] = false;
+        });
+
+        function setNDC(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function handleKeypadPress(ud) {
+            playTone(640, 0.05, 'sine', 0.1);
+            if (ud.keyVal === 'C') {
+                ud.kpState.entered = '';
+                ud.redrawKeypadDisplay();
+            } else if (ud.keyVal === 'OK') {
+                if (TEACHER_CODES.includes(ud.kpState.entered)) {
+                    ud.redrawKeypadDisplay('ABIERTO', '#10b981');
+                    if (ud.doorId === 'door1') unlockDoor1();
+                    else if (ud.doorId === 'door2') unlockDoor2();
+                } else {
+                    playErrorSound();
+                    ud.redrawKeypadDisplay('ERROR', '#ef4444');
+                    ud.kpState.entered = '';
+                    setTimeout(() => ud.redrawKeypadDisplay(), 900);
+                }
+            } else if (ud.kpState.entered.length < 4) {
+                ud.kpState.entered += ud.keyVal;
+                ud.redrawKeypadDisplay();
+                if (ud.kpState.entered.length === 4 && TEACHER_CODES.includes(ud.kpState.entered)) {
+                    ud.redrawKeypadDisplay('ABIERTO', '#10b981');
+                    if (ud.doorId === 'door1') unlockDoor1();
+                    else if (ud.doorId === 'door2') unlockDoor2();
+                }
+            }
+        }
+
+        function resetLockerHighlights() {
+            lockerSlots.forEach(s => {
+                if (!s.occupied) {
+                    s.highlightMat.color.setHex(0x38bdf8);
+                    s.highlightMat.opacity = 0.35;
+                }
+            });
+            room2Readers.forEach(r => {
+                r.highlightMat.color.set(r.defaultColor);
+                r.highlightMat.opacity = 0.5;
+            });
+        }
+
+        function findNearestLocker(worldPos, maxDist = 0.42) {
+            let best = null, bestD = maxDist;
+            const wp = new THREE.Vector3();
+            lockerSlots.forEach(s => {
+                if (s.occupied) return;
+                s.slotGroup.getWorldPosition(wp);
+                const d = wp.distanceTo(worldPos);
+                if (d < bestD) { bestD = d; best = s; }
+            });
+            return best;
+        }
+
+        function findNearestReader(worldPos, maxDist = 0.38) {
+            let best = null, bestD = maxDist;
+            const wp = new THREE.Vector3();
+            room2Readers.forEach(r => {
+                r.group.getWorldPosition(wp);
+                const d = wp.distanceTo(worldPos);
+                if (d < bestD) { bestD = d; best = r; }
+            });
+            return best;
+        }
+
+        function onPointerDown(clientX, clientY) {
+            if (!appState.started) return;
+            initAudio();
+            setNDC(clientX, clientY);
+            raycaster.setFromCamera(pointerNDC, camera);
+            pointerDownPos = { x: clientX, y: clientY };
+
+            // 1. Botón de salir de Silla de Repaso
+            if (appState.inReview) {
+                const hitsExit = raycaster.intersectObjects(reviewExitButtons3D, false);
+                if (hitsExit.length > 0 && hitsExit[0].object.parent.visible) {
+                    exitReviewCorner();
+                    return;
+                }
+                isLooking = true;
+                prevLookX = clientX;
+                prevLookY = clientY;
+                return;
+            }
+
+            // 2. Teclados 3D de puertas
+            const hitsKp = raycaster.intersectObjects(keypadButtons3D, false);
+            if (hitsKp.length > 0 && hitsKp[0].distance < 4.0) {
+                handleKeypadPress(hitsKp[0].object.userData);
+                return;
+            }
+
+            // 3. Paneles espaciales de control
+            const hitsCtrl = raycaster.intersectObjects(spatialControlButtons, false);
+            if (hitsCtrl.length > 0 && hitsCtrl[0].distance < 4.5) {
+                handleSpatialControlAction(hitsCtrl[0].object.userData.action);
+                return;
+            }
+
+            // 4. Nodos Rueda ISO (Sala 3)
+            if (!appState.room3Done && wheelGroup.visible) {
+                const hitsIso = raycaster.intersectObjects(isoWheelNodes.map(n => n.hitBox), false);
+                if (hitsIso.length > 0 && hitsIso[0].distance < 5.0) {
+                    handleIsoNodeSelection(hitsIso[0].object.userData.isoItem);
+                    return;
+                }
+            }
+
+            // 5. Si ya había un objeto seleccionado con clic+clic, comprobar si pulsó casillero/lector
+            if (selectedObj && selectedObj.userData.isJointPiece) {
+                const hitsLock = raycaster.intersectObjects(lockerSlots.map(s => s.hitBox), false);
+                if (hitsLock.length > 0) {
+                    const slot = lockerSlots[hitsLock[0].object.userData.slotIndex];
+                    tryPlaceJointInLocker(selectedObj, slot);
+                    selectedObj = null;
+                    resetLockerHighlights();
+                    return;
+                }
+            }
+            if (selectedObj && selectedObj.userData.isAwsPlate) {
+                const hitsRead = raycaster.intersectObjects(room2Readers.map(r => r.hitBox), false);
+                if (hitsRead.length > 0) {
+                    const rObj = room2Readers.find(r => r.type === hitsRead[0].object.userData.readerType);
+                    placePlateInReader(selectedObj, rObj);
+                    selectedObj = null;
+                    resetLockerHighlights();
+                    return;
+                }
+            }
+
+            // 6. Coger probeta de Sala 1
+            const activePieces = room1Pieces.filter(p => !p.group.userData.placed).map(p => p.group);
+            const hitsPieces = raycaster.intersectObjects(activePieces, true);
+            if (hitsPieces.length > 0 && hitsPieces[0].distance < 4.5) {
+                let obj = hitsPieces[0].object;
+                while (obj && !obj.userData.isJointPiece) obj = obj.parent;
+                if (obj) {
+                    draggedObj = obj;
+                    const wp = new THREE.Vector3();
+                    obj.getWorldPosition(wp);
+                    const camDir = new THREE.Vector3();
+                    camera.getWorldDirection(camDir);
+                    dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), wp);
+                    playTone(460, 0.05, 'sine', 0.08);
+                    return;
+                }
+            }
+
+            // 7. Coger placa de Sala 2
+            const hitsPlates = raycaster.intersectObjects(room2Plates, true);
+            if (hitsPlates.length > 0 && hitsPlates[0].distance < 4.5) {
+                let obj = hitsPlates[0].object;
+                while (obj && !obj.userData.isAwsPlate) obj = obj.parent;
+                if (obj) {
+                    if (obj.userData.inReader) {
+                        if (appState.readerAwsPlate === obj) appState.readerAwsPlate = null;
+                        if (appState.readerNamePlate === obj) appState.readerNamePlate = null;
+                        obj.userData.inReader = null;
+                    }
+                    scene.attach(obj);
+                    draggedObj = obj;
+                    const wp = new THREE.Vector3();
+                    obj.getWorldPosition(wp);
+                    const camDir = new THREE.Vector3();
+                    camera.getWorldDirection(camDir);
+                    dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), wp);
+                    playTone(500, 0.05, 'sine', 0.08);
+                    return;
+                }
+            }
+
+            // 8. Mirar alrededor
+            isLooking = true;
+            prevLookX = clientX;
+            prevLookY = clientY;
+        }
+
+        function onPointerMove(clientX, clientY) {
+            if (draggedObj) {
+                setNDC(clientX, clientY);
+                raycaster.setFromCamera(pointerNDC, camera);
+                if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+                    if (draggedObj.parent) {
+                        const localPos = dragIntersect.clone();
+                        draggedObj.parent.worldToLocal(localPos);
+                        draggedObj.position.copy(localPos);
+                    }
+                    resetLockerHighlights();
+                    const wp = new THREE.Vector3();
+                    draggedObj.getWorldPosition(wp);
+                    if (draggedObj.userData.isJointPiece) {
+                        const near = findNearestLocker(wp, 0.48);
+                        if (near) { near.highlightMat.color.setHex(0xfbbf24); near.highlightMat.opacity = 1; }
+                    } else if (draggedObj.userData.isAwsPlate) {
+                        const near = findNearestReader(wp, 0.42);
+                        if (near) { near.highlightMat.color.setHex(0x10b981); near.highlightMat.opacity = 1; }
+                    }
+                }
+                return;
+            }
+            if (!isLooking) return;
+            const dx = clientX - prevLookX;
+            const dy = clientY - prevLookY;
+            prevLookX = clientX;
+            prevLookY = clientY;
+            desktopYaw -= dx * 0.0042;
+            desktopPitch = Math.max(-0.85, Math.min(0.85, desktopPitch - dy * 0.0042));
+            camera.rotation.set(desktopPitch, desktopYaw, 0, 'YXZ');
+        }
+
+        function onPointerUp(clientX, clientY) {
+            isLooking = false;
+            if (!draggedObj) return;
+
+            const movedDist = Math.hypot(clientX - pointerDownPos.x, clientY - pointerDownPos.y);
+            const obj = draggedObj;
+            draggedObj = null;
+            resetLockerHighlights();
+
+            // Si apenas se movió (clic simple), dejar seleccionado para clic+clic
+            if (movedDist < 9) {
+                if (selectedObj && selectedObj !== obj) {
+                    if (selectedObj.userData.isJointPiece) selectedObj.position.copy(selectedObj.userData.homePos);
+                    else if (selectedObj.userData.isAwsPlate) returnPlateHome(selectedObj);
+                }
+                selectedObj = obj;
+                if (obj.userData.isJointPiece) {
+                    obj.position.copy(obj.userData.homePos);
+                    obj.position.y += 0.10;
+                    showToast('Probeta en mano: haz clic en su casillero del armario.');
+                } else if (obj.userData.isAwsPlate) {
+                    showToast(`Placa "${obj.userData.displayText}" en mano: haz clic en su lector frontal.`);
+                }
+                return;
+            }
+
+            // Si se arrastró, comprobar si soltó sobre casillero/lector (por rayo o por proximidad)
+            setNDC(clientX, clientY);
+            raycaster.setFromCamera(pointerNDC, camera);
+            const wp = new THREE.Vector3();
+            obj.getWorldPosition(wp);
+
+            if (obj.userData.isJointPiece) {
+                const hitsLock = raycaster.intersectObjects(lockerSlots.map(s => s.hitBox), false);
+                let targetSlot = hitsLock.length > 0 ? lockerSlots[hitsLock[0].object.userData.slotIndex] : findNearestLocker(wp, 0.50);
+                if (targetSlot) tryPlaceJointInLocker(obj, targetSlot);
+                else obj.position.copy(obj.userData.homePos);
+            } else if (obj.userData.isAwsPlate) {
+                const hitsRead = raycaster.intersectObjects(room2Readers.map(r => r.hitBox), false);
+                let targetReader = hitsRead.length > 0
+                    ? room2Readers.find(r => r.type === hitsRead[0].object.userData.readerType)
+                    : findNearestReader(wp, 0.45);
+                if (targetReader) placePlateInReader(obj, targetReader);
+                else returnPlateHome(obj);
+            }
+            selectedObj = null;
+        }
+
+        const dom = renderer.domElement;
+        dom.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', e => onPointerUp(e.clientX, e.clientY));
+
+        dom.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchmove', e => {
+            if (e.touches.length === 1) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchend', e => {
+            const t = e.changedTouches[0];
+            if (t) onPointerUp(t.clientX, t.clientY);
+        }, { passive: true });
+
+        // ============================================================================
+        // 15. CONTROLADORES WEBXR META QUEST 3 (RAYO LÁSER, AGARRE FÍSICO, HÁPTICA, JOYSTICKS)
+        // ============================================================================
+        const xrControllers = [renderer.xr.getController(0), renderer.xr.getController(1)];
+        const xrGrabbed = new Map();
+        const tempMat = new THREE.Matrix4();
+        let snapTurnCooldown = 0;
+
+        function triggerHaptic(ctrlIndex, intensity = 0.45, duration = 45) {
+            try {
+                const session = renderer.xr.getSession();
+                if (!session || !session.inputSources) return;
+                const src = session.inputSources[ctrlIndex];
+                if (src && src.gamepad && src.gamepad.hapticActuators && src.gamepad.hapticActuators.length > 0) {
+                    src.gamepad.hapticActuators[0].pulse(intensity, duration);
+                }
+            } catch (e) {}
+        }
+
+        function setRayFromController(ctrl) {
+            tempMat.identity().extractRotation(ctrl.matrixWorld);
+            raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+            raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMat);
+        }
+
+        xrControllers.forEach((ctrl, idx) => {
+            const rayGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, 0, -3.2)
+            ]);
+            const rayMat = new THREE.LineBasicMaterial({ color: idx === 0 ? 0xf59e0b : 0x38bdf8, transparent: true, opacity: 0.7 });
+            ctrl.add(new THREE.Line(rayGeo, rayMat));
+            playerRig.add(ctrl);
+
+            function onXRStart() {
+                initAudio();
+                setRayFromController(ctrl);
+
+                // 1. Salir de Silla de Repaso
+                if (appState.inReview) {
+                    const hitsExit = raycaster.intersectObjects(reviewExitButtons3D, false);
+                    if (hitsExit.length > 0 && hitsExit[0].object.parent.visible) {
+                        triggerHaptic(idx, 0.5, 50);
+                        exitReviewCorner();
+                    }
+                    return;
+                }
+
+                // 2. Teclados 3D
+                const hitsKp = raycaster.intersectObjects(keypadButtons3D, false);
+                if (hitsKp.length > 0 && hitsKp[0].distance < 3.5) {
+                    triggerHaptic(idx, 0.35, 35);
+                    handleKeypadPress(hitsKp[0].object.userData);
+                    return;
+                }
+
+                // 3. Panel espacial de control
+                const hitsCtrl = raycaster.intersectObjects(spatialControlButtons, false);
+                if (hitsCtrl.length > 0 && hitsCtrl[0].distance < 3.5) {
+                    triggerHaptic(idx, 0.35, 35);
+                    handleSpatialControlAction(hitsCtrl[0].object.userData.action);
+                    return;
+                }
+
+                // 4. Rueda ISO 6947
+                if (!appState.room3Done && wheelGroup.visible) {
+                    const hitsIso = raycaster.intersectObjects(isoWheelNodes.map(n => n.hitBox), false);
+                    if (hitsIso.length > 0 && hitsIso[0].distance < 4.5) {
+                        triggerHaptic(idx, 0.5, 55);
+                        handleIsoNodeSelection(hitsIso[0].object.userData.isoItem);
+                        return;
+                    }
+                }
+
+                // 5. Agarrar probeta (Sala 1) por proximidad física o rayo láser
+                const ctrlWorld = new THREE.Vector3().setFromMatrixPosition(ctrl.matrixWorld);
+                const activePieces = room1Pieces.filter(p => !p.group.userData.placed).map(p => p.group);
+                let picked = null;
+                activePieces.forEach(pg => {
+                    const wp = new THREE.Vector3();
+                    pg.getWorldPosition(wp);
+                    if (wp.distanceTo(ctrlWorld) < 0.24) picked = pg;
+                });
+                if (!picked) {
+                    const hitsP = raycaster.intersectObjects(activePieces, true);
+                    if (hitsP.length > 0 && hitsP[0].distance < 3.5) {
+                        let o = hitsP[0].object;
+                        while (o && !o.userData.isJointPiece) o = o.parent;
+                        picked = o;
+                    }
+                }
+                if (picked) {
+                    ctrl.attach(picked);
+                    xrGrabbed.set(ctrl, picked);
+                    triggerHaptic(idx, 0.45, 45);
+                    return;
+                }
+
+                // 6. Agarrar placa AWS (Sala 2) por proximidad o rayo
+                let pickedPlate = null;
+                room2Plates.forEach(pl => {
+                    const wp = new THREE.Vector3();
+                    pl.getWorldPosition(wp);
+                    if (wp.distanceTo(ctrlWorld) < 0.22) pickedPlate = pl;
+                });
+                if (!pickedPlate) {
+                    const hitsPl = raycaster.intersectObjects(room2Plates, true);
+                    if (hitsPl.length > 0 && hitsPl[0].distance < 3.5) {
+                        let o = hitsPl[0].object;
+                        while (o && !o.userData.isAwsPlate) o = o.parent;
+                        pickedPlate = o;
+                    }
+                }
+                if (pickedPlate) {
+                    if (pickedPlate.userData.inReader) {
+                        if (appState.readerAwsPlate === pickedPlate) appState.readerAwsPlate = null;
+                        if (appState.readerNamePlate === pickedPlate) appState.readerNamePlate = null;
+                        pickedPlate.userData.inReader = null;
+                    }
+                    ctrl.attach(pickedPlate);
+                    xrGrabbed.set(ctrl, pickedPlate);
+                    triggerHaptic(idx, 0.45, 45);
+                }
+            }
+
+            function onXREnd() {
+                if (!xrGrabbed.has(ctrl)) return;
+                const obj = xrGrabbed.get(ctrl);
+                xrGrabbed.delete(ctrl);
+                setRayFromController(ctrl);
+                const wp = new THREE.Vector3();
+                obj.getWorldPosition(wp);
+                resetLockerHighlights();
+
+                if (obj.userData.isJointPiece) {
+                    room1Group.attach(obj);
+                    const hitsLock = raycaster.intersectObjects(lockerSlots.map(s => s.hitBox), false);
+                    const slot = findNearestLocker(wp, 0.45) || (hitsLock.length > 0 ? lockerSlots[hitsLock[0].object.userData.slotIndex] : null);
+                    if (slot) {
+                        triggerHaptic(idx, 0.6, 65);
+                        tryPlaceJointInLocker(obj, slot);
+                    } else {
+                        obj.position.copy(obj.userData.homePos);
+                        obj.rotation.set(0, 0, 0);
+                    }
+                } else if (obj.userData.isAwsPlate) {
+                    scene.attach(obj);
+                    const hitsRead = raycaster.intersectObjects(room2Readers.map(r => r.hitBox), false);
+                    const reader = findNearestReader(wp, 0.42) || (hitsRead.length > 0 ? room2Readers.find(r => r.type === hitsRead[0].object.userData.readerType) : null);
+                    if (reader) {
+                        triggerHaptic(idx, 0.6, 65);
+                        placePlateInReader(obj, reader);
+                    } else {
+                        returnPlateHome(obj);
+                    }
+                }
+            }
+
+            ctrl.addEventListener('selectstart', onXRStart);
+            ctrl.addEventListener('selectend', onXREnd);
+            ctrl.addEventListener('squeezestart', onXRStart);
+            ctrl.addEventListener('squeezeend', onXREnd);
+        });
+
+        // ============================================================================
+        // 16. BOTONES DE INTERFAZ, WEBXR Y ACCESO DOCENTE (0911 / O911)
+        // ============================================================================
+        function recenterToActiveRoom() {
+            if (appState.inReview) exitReviewCorner();
+            if (appState.activeRoom === 1) {
+                playerRig.position.set(0, 0, 1.25);
+            } else if (appState.activeRoom === 2) {
+                playerRig.position.set(0, 0, -7.25);
+            } else {
+                playerRig.position.set(0, 0, -15.95);
+            }
+            playerRig.rotation.y = 0;
+            desktopYaw = 0;
+            desktopPitch = -0.06;
+            camera.rotation.set(desktopPitch, desktopYaw, 0, 'YXZ');
+        }
+
+        async function startXR(mode) {
+            initAudio();
+            if (!navigator.xr) {
+                showToast('Abre esta web en el navegador de tus Meta Quest 3 para activar XR.');
+                return;
+            }
+            try {
+                const ok = await navigator.xr.isSessionSupported(mode);
+                if (!ok) {
+                    showToast(`Modo ${mode} no disponible en este dispositivo.`);
+                    return;
+                }
+                const session = await navigator.xr.requestSession(mode, {
+                    optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
+                });
+                renderer.xr.setSession(session);
+                document.getElementById('intro-overlay').classList.add('hidden');
+                appState.started = true;
+                if (mode === 'immersive-ar') {
+                    scene.background = null;
+                    architectureGroup.visible = false;
+                }
+                session.addEventListener('end', () => {
+                    scene.background = new THREE.Color(0x070b14);
+                    architectureGroup.visible = true;
+                });
+                syncArcAudio();
+            } catch (err) {
+                showToast('No se pudo iniciar XR: ' + err.message);
+            }
+        }
+
+        document.getElementById('btn-start-desktop').addEventListener('click', () => {
+            initAudio();
+            appState.started = true;
+            appState.startTime = Date.now();
+            document.getElementById('intro-overlay').classList.add('hidden');
+            syncArcAudio();
+        });
+        document.getElementById('btn-start-vr').addEventListener('click', () => startXR('immersive-vr'));
+        document.getElementById('btn-start-ar').addEventListener('click', () => startXR('immersive-ar'));
+        document.getElementById('btn-enter-vr').addEventListener('click', () => startXR('immersive-vr'));
+        document.getElementById('btn-enter-ar').addEventListener('click', () => startXR('immersive-ar'));
+        document.getElementById('btn-recenter').addEventListener('click', recenterToActiveRoom);
+        document.getElementById('btn-exit-review-2d').addEventListener('click', exitReviewCorner);
+        document.getElementById('btn-sound').addEventListener('click', () => handleSpatialControlAction('vol_mute'));
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            window.location.reload();
+        });
+
+        // Modal Acceso Docente
+        const modalPin = document.getElementById('modal-teacher-pin');
+        const inputPin = document.getElementById('input-teacher-pin');
+        const msgPin = document.getElementById('msg-teacher-pin');
+
+        document.getElementById('btn-teacher-pin').addEventListener('click', () => {
+            inputPin.value = '';
+            msgPin.textContent = '';
+            modalPin.classList.remove('hidden');
+            setTimeout(() => inputPin.focus(), 60);
+        });
+        document.getElementById('btn-cancel-pin').addEventListener('click', () => {
+            modalPin.classList.add('hidden');
+        });
+
+        function submitTeacherPin() {
+            const val = inputPin.value.trim().toUpperCase();
+            if (!TEACHER_CODES.includes(val)) {
+                playErrorSound();
+                msgPin.textContent = 'Código incorrecto.';
+                return;
+            }
+            modalPin.classList.add('hidden');
+            if (!appState.door1Open) {
+                unlockDoor1();
+            } else if (!appState.door2Open) {
+                unlockDoor2();
+            } else if (!appState.room3Done) {
+                appState.room3Done = true;
+                drawPassportPlaque();
+                playDoorSound();
+                showToast('🔑 Panel final previsualizado (Acceso Docente).');
+                updateHud();
+            } else {
+                showToast('🔑 Todas las puertas y el panel final ya están abiertos.');
+            }
+        }
+        document.getElementById('btn-submit-pin').addEventListener('click', submitTeacherPin);
+        inputPin.addEventListener('keydown', e => {
+            if (e.key === 'Enter') submitTeacherPin();
+        });
+
+        // ============================================================================
+        // 17. BUCLE PRINCIPAL DE ANIMACIÓN Y LOCOMOCIÓN
+        // ============================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Locomoción PC (WASD / Flechas)
+            if (appState.started && !appState.inReview && !renderer.xr.isPresenting) {
+                let moveF = 0, moveR = 0;
+                if (keysPressed['KeyW'] || keysPressed['ArrowUp']) moveF += 1;
+                if (keysPressed['KeyS'] || keysPressed['ArrowDown']) moveF -= 1;
+                if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveR += 1;
+                if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveR -= 1;
+
+                if (moveF !== 0 || moveR !== 0) {
+                    const fwd = new THREE.Vector3();
+                    camera.getWorldDirection(fwd);
+                    fwd.y = 0;
+                    fwd.normalize();
+                    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+                    const speed = 2.4 * dt;
+                    const dx = (fwd.x * moveF + right.x * moveR) * speed;
+                    const dz = (fwd.z * moveF + right.z * moveR) * speed;
+                    movePlayerWithCollision(dx, dz);
+                }
+            }
+
+            // 2. Locomoción Meta Quest 3 (Joystick izq. caminar, Joystick der. giro por pasos, A/X centrar)
+            if (renderer.xr.isPresenting && !appState.inReview) {
+                const session = renderer.xr.getSession();
+                if (snapTurnCooldown > 0) snapTurnCooldown -= dt;
+                if (session && session.inputSources) {
+                    for (const src of session.inputSources) {
+                        if (!src.gamepad) continue;
+                        const axes = src.gamepad.axes || [];
+                        if (src.handedness === 'left' && axes.length >= 4) {
+                            const axX = Math.abs(axes[2]) > 0.18 ? axes[2] : 0;
+                            const axY = Math.abs(axes[3]) > 0.18 ? axes[3] : 0;
+                            if (axX !== 0 || axY !== 0) {
+                                const fwd = new THREE.Vector3();
+                                camera.getWorldDirection(fwd);
+                                fwd.y = 0;
+                                fwd.normalize();
+                                const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+                                const speed = 2.2 * dt;
+                                movePlayerWithCollision(
+                                    (fwd.x * -axY + right.x * axX) * speed,
+                                    (fwd.z * -axY + right.z * axX) * speed
+                                );
+                            }
+                        } else if (src.handedness === 'right' && axes.length >= 4) {
+                            if (Math.abs(axes[2]) > 0.65 && snapTurnCooldown <= 0) {
+                                playerRig.rotation.y -= Math.sign(axes[2]) * (Math.PI * 35 / 180);
+                                snapTurnCooldown = 0.34;
+                            }
+                        }
+                        // Botón A o X para centrar rápido
+                        if (src.gamepad.buttons && src.gamepad.buttons[4] && src.gamepad.buttons[4].pressed) {
+                            recenterToActiveRoom();
+                        }
+                    }
+                }
+            }
+
+            // 3. Detección automática de sala por coordenada Z y recordatorios de pasillos
+            const pz = playerRig.position.z;
+            if (!appState.inReview) {
+                let detectedRoom = appState.activeRoom;
+                if (pz > -4.3) detectedRoom = 1;
+                else if (pz > -12.9) detectedRoom = 2;
+                else detectedRoom = 3;
+
+                if (detectedRoom !== appState.activeRoom) {
+                    appState.activeRoom = detectedRoom;
+                    updateHud();
+                    syncArcAudio();
+                }
+
+                if (pz < -2.7 && pz > -6.0 && !appState.corridor1Spoken) {
+                    appState.corridor1Spoken = true;
+                    showToast('⚠️ Recuerda: en el taller todo quema. Utiliza tus EPIs.');
+                    speakSafetyReminder('Recuerda: en el taller todo quema. Utiliza pantalla inactínica, guantes y mandil de cuero.');
+                }
+                if (pz < -11.3 && pz > -14.6 && !appState.corridor2Spoken) {
+                    appState.corridor2Spoken = true;
+                    showToast('⚠️ Comprueba la extracción de humos y la pinza de masa.');
+                    speakSafetyReminder('Activa siempre la extracción de humos y comprueba la pinza de masa antes de soldar.');
+                }
+            }
+
+            // 4. Deslizamiento suave de puertas metálicas al desbloquearse
+            if (appState.door1Open && appState.door1Progress < 1) {
+                appState.door1Progress = Math.min(1, appState.door1Progress + dt * 0.95);
+                door1Obj.leafGroup.position.x = -appState.door1Progress * 1.48;
+            }
+            if (appState.door2Open && appState.door2Progress < 1) {
+                appState.door2Progress = Math.min(1, appState.door2Progress + dt * 0.95);
+                door2Obj.leafGroup.position.x = -appState.door2Progress * 1.48;
+            }
+
+            // 5. Animación del arco eléctrico SMAW-111 en Sala 2 y Sala 3
+            appState.weldProgress += dt * 0.22;
+            if (appState.weldProgress > 1) appState.weldProgress = 0;
+
+            if (!appState.room2Done && appState.room2Current) {
+                room2WeldRig.update(dt, elapsed, appState.weldProgress);
+            }
+            if (!appState.room3Done && appState.room3Phase === '3A' && appState.room3Current) {
+                room3WeldRig.update(dt, elapsed, appState.weldProgress);
+            }
+
+            // 6. Rotación suave de la pieza en el panel de la Silla de Repaso
+            if (activeReviewSpinObj) {
+                activeReviewSpinObj.rotation.y += dt * 0.85;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = function () {
+            spawnRoom1Pieces();
+            initRoom2();
+            initRoom3();
+            refreshVolumeBars();
+            updateHud();
+            renderer.setAnimationLoop(animate);
+        };
+    </script>
+</body>
+</html>
