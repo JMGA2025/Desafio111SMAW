@@ -94,7 +94,7 @@
             </div>
 
             <p class="text-[10px] text-slate-500">
-                CC BY-NC-ND 4.0 • Autor: <strong class="text-slate-300">José Manuel García Agudín</strong>
+                CC BY-NC-ND 4.0 • <strong class="text-slate-300">Módulo: SAN (Soldadura en Atmósfera Natural)</strong>
             </p>
         </div>
     </div>
@@ -175,7 +175,7 @@
             Arrastra cada probeta de la mesa hacia su casillero correspondiente en el armario metálico.
         </div>
         <div class="glass-panel px-2.5 py-0.5 rounded-xl pointer-events-auto border border-slate-800/80 text-[8.5px] sm:text-[10px] text-slate-400 text-center">
-            <span class="font-bold text-sky-300">CC BY-NC-ND 4.0</span> • Créditos: <strong class="text-amber-300">José Manuel García Agudín</strong> • CFGM Soldadura y Calderería (CIFP Cerdeño)
+            <span class="font-bold text-sky-300">CC BY-NC-ND 4.0</span> • <strong class="text-amber-300">Módulo: SAN (Soldadura en Atmósfera Natural)</strong> • CFGM Soldadura y Calderería (CIFP Cerdeño)
         </div>
     </footer>
 
@@ -880,6 +880,7 @@
         }
         buildFumeExtractor(0, 2.58, -8.85, 0.32, 0.58);
         buildFumeExtractor(0, 2.84, -17.65, 0.24, 0.52);
+        buildFumeExtractor(0, 2.52, -17.15, 0.28, 0.54);
 
         // Puertas metálicas correderas (Azul Petróleo + Franja Amarilla + Teclado 3D)
         const keypadButtons3D = [];
@@ -1974,7 +1975,7 @@
 
             ctx.fillStyle = '#64748b';
             ctx.font = '700 11px Inter, Arial';
-            ctx.fillText('CC BY-NC-ND 4.0 • Autor: José Manuel García Agudín', w / 2, 302);
+            ctx.fillText('CC BY-NC-ND 4.0 • Módulo: SAN (Soldadura en Atmósfera Natural)', w / 2, 302);
 
             tex.needsUpdate = true;
             passportMesh.visible = true;
@@ -2847,8 +2848,14 @@
             if (obj.userData.isJointPiece) {
                 const hitsLock = raycaster.intersectObjects(lockerSlots.map(s => s.hitBox), false);
                 let targetSlot = hitsLock.length > 0 ? lockerSlots[hitsLock[0].object.userData.slotIndex] : findNearestLocker(wp, 0.50);
-                if (targetSlot) tryPlaceJointInLocker(obj, targetSlot);
-                else obj.position.copy(obj.userData.homePos);
+                if (targetSlot) {
+                    tryPlaceJointInLocker(obj, targetSlot);
+                } else {
+                    // Permitir dejar la probeta libremente sobre la mesa o donde se suelte para inspeccionarla
+                    obj.position.x = Math.max(-1.22, Math.min(0.12, obj.position.x));
+                    obj.position.z = Math.max(-0.66, Math.min(-0.04, obj.position.z));
+                    obj.position.y = 0.915;
+                }
             } else if (obj.userData.isAwsPlate) {
                 const hitsRead = raycaster.intersectObjects(room2Readers.map(r => r.hitBox), false);
                 let targetReader = hitsRead.length > 0
@@ -3017,10 +3024,8 @@
                     if (slot) {
                         triggerHaptic(idx, 0.6, 65);
                         tryPlaceJointInLocker(obj, slot);
-                    } else {
-                        obj.position.copy(obj.userData.homePos);
-                        obj.rotation.set(0, 0, 0);
                     }
+                    // Si se suelta fuera del casillero en VR/AR, se queda libremente donde la dejó el usuario (con su rotación) para observarla
                 } else if (obj.userData.isAwsPlate) {
                     scene.attach(obj);
                     const hitsRead = raycaster.intersectObjects(room2Readers.map(r => r.hitBox), false);
