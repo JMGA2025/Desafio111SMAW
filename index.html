@@ -154,7 +154,7 @@
     <div id="modal-teacher-pin" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm pointer-events-auto">
         <div class="glass-panel max-w-xs w-full rounded-3xl p-5 shadow-2xl border border-amber-500/40 text-center flex flex-col gap-3">
             <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Acceso Docente</div>
-            <p class="text-xs text-slate-300">Introduce el código de 4 caracteres para abrir la siguiente puerta o previsualizar el panel final.</p>
+            <p class="text-xs text-slate-300">Introduce el código de 4 caracteres para abrir todas las puertas o previsualizar el panel final.</p>
             <input id="input-teacher-pin" type="password" maxlength="4" placeholder="••••" autocomplete="off"
                    class="w-full text-center text-xl font-black tracking-[0.4em] uppercase bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl py-2.5 text-white outline-none">
             <div id="msg-teacher-pin" class="text-[11px] font-bold min-h-[16px] text-rose-400"></div>
@@ -577,9 +577,11 @@
         }
 
         function playDoorSound() {
-            playTone(130, 0.45, 'sawtooth', 0.10);
-            setTimeout(() => playTone(520, 0.14, 'sine', 0.14), 220);
-            setTimeout(() => playTone(760, 0.22, 'sine', 0.14), 350);
+            playTone(130, 0.38, 'sawtooth', 0.08);
+            setTimeout(() => playTone(523.25, 0.14, 'triangle', 0.15), 140);
+            setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.15), 250);
+            setTimeout(() => playTone(783.99, 0.18, 'triangle', 0.16), 360);
+            setTimeout(() => playTone(1046.5, 0.28, 'sine', 0.16), 470);
         }
 
         function speakSafetyReminder(text) {
@@ -681,6 +683,17 @@
             const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
             const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
             return { mesh, canvas, ctx, tex };
+        }
+
+        // Dibuja texto ajustando su tamaño automáticamente para que nunca se salga del cuadro
+        function drawFittedText(ctx, text, x, y, maxWidth, weight = '900', startSize = 36, minSize = 11, fontFamily = 'Inter, Arial') {
+            let size = startSize;
+            ctx.font = `${weight} ${size}px ${fontFamily}`;
+            while (ctx.measureText(text).width > maxWidth && size > minSize) {
+                size -= 1;
+                ctx.font = `${weight} ${size}px ${fontFamily}`;
+            }
+            ctx.fillText(text, x, y, maxWidth);
         }
 
         // Materiales compartidos
@@ -922,9 +935,8 @@
                 ctx.lineWidth = 5;
                 ctx.strokeRect(4, 4, w - 8, h - 8);
                 ctx.fillStyle = '#ffffff';
-                ctx.font = '900 42px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText(titleText, w / 2, h * 0.66);
+                drawFittedText(ctx, titleText, w / 2, h * 0.66, w - 32, '900', 42, 16);
             });
             sign.mesh.position.set(0, 1.62, 0.055);
             leafGroup.add(sign.mesh);
@@ -951,9 +963,8 @@
                 ctx.lineWidth = 4;
                 ctx.strokeRect(2, 2, w - 4, h - 4);
                 ctx.fillStyle = '#fbbf24';
-                ctx.font = '900 42px monospace';
                 ctx.textAlign = 'center';
-                ctx.fillText(`${id === 'door1' ? 'P1' : 'P2'}: ----`, w / 2, h * 0.72);
+                drawFittedText(ctx, `${id === 'door1' ? 'P1' : 'P2'}: ----`, w / 2, h * 0.72, w - 28, '900', 42, 18, 'monospace');
             });
             kpDisplay.mesh.position.set(0, 0.14, 0.028);
             kpGroup.add(kpDisplay.mesh);
@@ -966,10 +977,9 @@
                 ctx.lineWidth = 4;
                 ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
                 ctx.fillStyle = color;
-                ctx.font = '900 42px monospace';
                 ctx.textAlign = 'center';
                 const txt = statusText || `${id === 'door1' ? 'P1' : 'P2'}: ${kpState.entered.padEnd(4, '-')}`;
-                ctx.fillText(txt, canvas.width / 2, canvas.height * 0.72);
+                drawFittedText(ctx, txt, canvas.width / 2, canvas.height * 0.72, canvas.width - 28, '900', 42, 18, 'monospace');
                 tex.needsUpdate = true;
             }
 
@@ -986,9 +996,8 @@
                     ctx.lineWidth = 6;
                     ctx.strokeRect(3, 3, w - 6, h - 6);
                     ctx.fillStyle = '#ffffff';
-                    ctx.font = '900 110px Inter, Arial';
                     ctx.textAlign = 'center';
-                    ctx.fillText(k, w / 2, h * 0.72);
+                    drawFittedText(ctx, k, w / 2, h * 0.72, w - 40, '900', 110, 40);
                 });
                 btnPlane.mesh.position.set(kx, ky, 0.029);
                 btnPlane.mesh.userData = {
@@ -1044,29 +1053,27 @@
                     ctx.lineWidth = 8;
                     ctx.strokeRect(6, 6, w - 12, h - 12);
                     ctx.fillStyle = cfg.accent;
-                    ctx.font = '900 22px Inter, Arial';
                     ctx.textAlign = 'left';
-                    ctx.fillText(cfg.badge, 28, 50);
+                    drawFittedText(ctx, cfg.badge, 28, 50, w - 56, '900', 22, 13);
                     ctx.fillStyle = '#ffffff';
-                    ctx.font = '900 30px Inter, Arial';
-                    ctx.fillText(cfg.title, 28, 102);
+                    drawFittedText(ctx, cfg.title, 28, 102, w - 56, '900', 30, 16);
 
                     ctx.fillStyle = '#cbd5e1';
-                    ctx.font = '600 22px Inter, Arial';
+                    ctx.font = '600 21px Inter, Arial';
                     const words = cfg.body.split(' ');
                     let line = '';
-                    let y = 154;
+                    let y = 152;
                     words.forEach(word => {
                         const test = line + word + ' ';
                         if (ctx.measureText(test).width > w - 56) {
-                            ctx.fillText(line, 28, y);
+                            ctx.fillText(line.trim(), 28, y, w - 56);
                             line = word + ' ';
                             y += 32;
                         } else {
                             line = test;
                         }
                     });
-                    ctx.fillText(line, 28, y);
+                    if (line.trim()) ctx.fillText(line.trim(), 28, y, w - 56);
                 });
                 p.mesh.position.set(cfg.side * 1.05, 1.58, cfg.z);
                 p.mesh.rotation.y = cfg.side === -1 ? Math.PI / 2 : -Math.PI / 2;
@@ -1457,12 +1464,56 @@
             ctx.lineWidth = 6;
             ctx.strokeRect(4, 4, w - 8, h - 8);
             ctx.fillStyle = '#fbbf24';
-            ctx.font = '900 34px Inter, Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('ARMARIO DE JUNTAS • CLASIFICA 5 / 5', w / 2, h * 0.66);
+            drawFittedText(ctx, 'ARMARIO DE JUNTAS • CLASIFICA 5 / 5', w / 2, h * 0.66, w - 32, '900', 32, 14);
         });
-        cabHeader.mesh.position.set(0, 1.84, 0.20);
+        cabHeader.mesh.position.set(0, 1.94, 0.20);
         cabinetGroup.add(cabHeader.mesh);
+
+        // Barra de progreso 3D en Sala 1 (0 / 5)
+        const r1ProgressBar = makeTextPlane(1.24, 0.095, (ctx, w, h) => {
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+        });
+        r1ProgressBar.mesh.position.set(0, 1.79, 0.20);
+        cabinetGroup.add(r1ProgressBar.mesh);
+
+        function updateRoom1ProgressBar() {
+            const { ctx, canvas, tex } = r1ProgressBar;
+            const w = canvas.width, h = canvas.height;
+            const total = 5;
+            const solved = Math.min(total, appState.room1Solved);
+            const ratio = solved / total;
+
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, w - 4, h - 4);
+
+            const pad = 16, barW = w - 125, barH = h - 18, barY = 9;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(pad, barY, barW, barH);
+
+            ctx.fillStyle = appState.room1Done ? '#10b981' : '#f59e0b';
+            if (ratio > 0) ctx.fillRect(pad, barY, Math.max(8, barW * ratio), barH);
+
+            // Separadores discretos por junta
+            ctx.strokeStyle = 'rgba(11, 19, 36, 0.55)';
+            ctx.lineWidth = 2;
+            for (let i = 1; i < total; i++) {
+                const x = pad + (barW / total) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, barY);
+                ctx.lineTo(x, barY + barH);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            drawFittedText(ctx, `${solved} / ${total}`, pad + barW + 52, h * 0.74, 92, '900', 22, 12);
+            tex.needsUpdate = true;
+        }
 
         const lockerSlots = [];
         const slotCoords = [
@@ -1496,9 +1547,8 @@
                 ctx.lineWidth = 6;
                 ctx.strokeRect(3, 3, w - 6, h - 6);
                 ctx.fillStyle = '#f8fafc';
-                ctx.font = '900 44px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText(jt.shortName, w / 2, h * 0.70);
+                drawFittedText(ctx, jt.shortName, w / 2, h * 0.70, w - 32, '900', 44, 18);
             });
             lbl.mesh.position.set(0, -0.21, 0.20);
             slotGroup.add(lbl.mesh);
@@ -1603,12 +1653,59 @@
             ctx.lineWidth = 5;
             ctx.strokeRect(4, 4, w - 8, h - 8);
             ctx.fillStyle = '#38bdf8';
-            ctx.font = '900 34px Inter, Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('SERIE G — CHAPAS A TOPE', w / 2, h * 0.68);
+            drawFittedText(ctx, 'SERIE G — CHAPAS A TOPE', w / 2, h * 0.68, w - 32, '900', 32, 14);
         });
         r2Banner.mesh.position.set(0, 1.98, 0);
         room2Workstation.add(r2Banner.mesh);
+
+        // Barra de progreso 3D en Sala 2 (0 / 10)
+        const r2ProgressBar = makeTextPlane(0.95, 0.095, (ctx, w, h) => {
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+        });
+        r2ProgressBar.mesh.position.set(0, 1.835, 0);
+        room2Workstation.add(r2ProgressBar.mesh);
+
+        function updateRoom2ProgressBar() {
+            const { ctx, canvas, tex } = r2ProgressBar;
+            const w = canvas.width, h = canvas.height;
+            const total = 10;
+            const solved = Math.min(total, appState.room2SolvedCount);
+            const ratio = solved / total;
+
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, w - 4, h - 4);
+
+            // Fondo de barra
+            const pad = 16, barW = w - 135, barH = h - 22, barY = 11;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(pad, barY, barW, barH);
+
+            // Relleno de progreso
+            ctx.fillStyle = appState.room2Done ? '#10b981' : (appState.room2Series === 'G' ? '#f59e0b' : '#38bdf8');
+            if (ratio > 0) ctx.fillRect(pad, barY, Math.max(8, barW * ratio), barH);
+
+            // Marcas discretas por paso
+            ctx.strokeStyle = 'rgba(11, 19, 36, 0.55)';
+            ctx.lineWidth = 2;
+            for (let i = 1; i < total; i++) {
+                const x = pad + (barW / total) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, barY);
+                ctx.lineTo(x, barY + barH);
+                ctx.stroke();
+            }
+
+            // Contador numérico limpio
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            drawFittedText(ctx, `${solved} / ${total}`, pad + barW + 58, h * 0.72, 100, '900', 26, 14);
+            tex.needsUpdate = true;
+        }
 
         function updateRoom2Banner() {
             const { ctx, canvas, tex } = r2Banner;
@@ -1618,13 +1715,13 @@
             ctx.lineWidth = 5;
             ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
             ctx.fillStyle = appState.room2Series === 'G' ? '#fbbf24' : '#38bdf8';
-            ctx.font = '900 32px Inter, Arial';
             ctx.textAlign = 'center';
             const txt = appState.room2Done
                 ? '✓ CABINA AWS COMPLETADA'
                 : (appState.room2Series === 'G' ? 'TANDA A • SERIE G (A TOPE)' : 'TANDA B • SERIE F (ÁNGULO)');
-            ctx.fillText(txt, canvas.width / 2, canvas.height * 0.68);
+            drawFittedText(ctx, txt, canvas.width / 2, canvas.height * 0.68, canvas.width - 32, '900', 32, 14);
             tex.needsUpdate = true;
+            updateRoom2ProgressBar();
         }
 
         // Dos lectores frontales inclinados hacia el jugador (+0.38 rad)
@@ -1646,9 +1743,8 @@
                 ctx.fillStyle = '#090f1d';
                 ctx.fillRect(0, 0, w, h);
                 ctx.fillStyle = accentHex;
-                ctx.font = '900 36px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText(labelTxt, w / 2, h * 0.62);
+                drawFittedText(ctx, labelTxt, w / 2, h * 0.62, w - 32, '900', 38, 16);
             });
             lbl.mesh.rotation.x = -Math.PI / 2;
             lbl.mesh.position.y = 0.022;
@@ -1687,9 +1783,8 @@
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(0, 0, w, h);
                 ctx.fillStyle = accent;
-                ctx.font = '900 36px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText(title, w / 2, h * 0.70);
+                drawFittedText(ctx, title, w / 2, h * 0.70, w - 32, '900', 36, 16);
             });
             hdr.mesh.position.set(0, 0.37, 0.03);
             board.add(hdr.mesh);
@@ -1717,9 +1812,8 @@
                 ctx.lineWidth = 8;
                 ctx.strokeRect(4, 4, w - 8, h - 8);
                 ctx.fillStyle = '#ffffff';
-                ctx.font = displayText.length > 14 ? '900 34px Inter, Arial' : '900 48px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText(displayText, w / 2, h * 0.68);
+                drawFittedText(ctx, displayText, w / 2, h * 0.68, w - 36, '900', 48, 18);
             });
             face.mesh.position.z = 0.013;
             pg.add(face.mesh);
@@ -1817,12 +1911,54 @@
             ctx.lineWidth = 5;
             ctx.strokeRect(4, 4, w - 8, h - 8);
             ctx.fillStyle = '#67e8f9';
-            ctx.font = '900 30px Inter, Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('FASE 3A • OBSERVA LA PROBETA Y MARCA ISO', w / 2, h * 0.68);
+            drawFittedText(ctx, 'FASE 3A • OBSERVA LA PROBETA Y MARCA ISO', w / 2, h * 0.68, w - 32, '900', 26, 13);
         });
         r3Header.mesh.position.set(0, 0.94, 0);
         wheelGroup.add(r3Header.mesh);
+
+        // Barra de progreso 3D en Sala 3 (0 / 14)
+        const r3ProgressBar = makeTextPlane(1.15, 0.095, (ctx, w, h) => {
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+        });
+        r3ProgressBar.mesh.position.set(0, 0.795, 0);
+        wheelGroup.add(r3ProgressBar.mesh);
+
+        function updateRoom3ProgressBar() {
+            const { ctx, canvas, tex } = r3ProgressBar;
+            const w = canvas.width, h = canvas.height;
+            const total = 14;
+            const solved = Math.min(total, appState.room3SolvedCount);
+            const ratio = solved / total;
+
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, w - 4, h - 4);
+
+            const pad = 16, barW = w - 140, barH = h - 18, barY = 9;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(pad, barY, barW, barH);
+
+            ctx.fillStyle = appState.room3Done ? '#10b981' : (appState.room3Phase === '3A' ? '#22d3ee' : '#f59e0b');
+            if (ratio > 0) ctx.fillRect(pad, barY, Math.max(8, barW * ratio), barH);
+
+            // Separador sutil entre Fase 3A (7) y Fase 3B (7)
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2;
+            const midX = pad + barW / 2;
+            ctx.beginPath();
+            ctx.moveTo(midX, barY);
+            ctx.lineTo(midX, barY + barH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            drawFittedText(ctx, `${solved} / ${total}`, pad + barW + 60, h * 0.74, 108, '900', 22, 12);
+            tex.needsUpdate = true;
+        }
 
         // Rig de soldeo en el eje central (Fase 3A)
         const room3WeldRig = createWeldingRig(1.18);
@@ -1894,7 +2030,7 @@
         room3Workstation.add(ped3);
         addCollider(-0.42, 0.42, -18.05, -17.25);
 
-        // Panel Final Motivador e Inclusivo (sin referencias a homologación)
+        // Panel Final enfocado a Juntas y Posiciones de Soldeo
         const passportData = makeTextPlane(1.92, 1.20, (ctx, w, h) => {
             ctx.fillStyle = '#0b1324';
             ctx.fillRect(0, 0, w, h);
@@ -1904,13 +2040,29 @@
         passportMesh.visible = false;
         room3Group.add(passportMesh);
 
+        // Botón 3D "Repetir desafío" bajo el panel final (operable en VR/AR y PC)
+        const repeatChallengeBtn = makeTextPlane(0.84, 0.15, (ctx, w, h) => {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(4, 4, w - 8, h - 8);
+            ctx.fillStyle = '#020617';
+            ctx.textAlign = 'center';
+            drawFittedText(ctx, '↺ REPETIR DESAFÍO', w / 2, h * 0.68, w - 36, '900', 40, 16);
+        });
+        repeatChallengeBtn.mesh.position.set(0, 0.84, -18.82);
+        repeatChallengeBtn.mesh.visible = false;
+        repeatChallengeBtn.mesh.userData = { isRepeatChallenge: true };
+        room3Group.add(repeatChallengeBtn.mesh);
+
         function getGradeFromReviewVisits(visits) {
-            if (visits === 0) return { score: '10 / 10 — ¡IMPECABLE!', msg: '¡Enhorabuena! Has superado todo el taller con gran soltura y sin repaso.', color: '#10b981' };
-            if (visits === 1) return { score: '9 / 10 — ¡EXCELENTE TRABAJO!', msg: '¡Muy bien! Solo necesitaste 1 visita de repaso en todo el recorrido.', color: '#34d399' };
-            if (visits === 2) return { score: '8 / 10 — ¡MUY BUEN TRABAJO!', msg: 'Demuestras un dominio muy sólido de las juntas y posiciones de soldeo.', color: '#38bdf8' };
-            if (visits <= 4) return { score: '7 / 10 — ¡BUEN PROGRESO!', msg: 'Cada paso por la Silla de Repaso suma aprendizaje. ¡Buen ritmo!', color: '#60a5fa' };
-            if (visits <= 6) return { score: '6 / 10 — ¡RETO CONSEGUIDO!', msg: 'Has completado todo el recorrido. ¡Con un poco más de práctica lo bordarás!', color: '#fbbf24' };
-            return { score: '5 / 10 — ¡OBJETIVO SUPERADO!', msg: '¡Seguiste adelante hasta el final! Cada intento te hace mejorar en el taller.', color: '#f59e0b' };
+            if (visits === 0) return { score: '10 / 10 — ¡DOMINIO EXCELENTE!', msg: 'Identificas los tipos de junta y todas las posiciones de soldeo con total precisión.', color: '#10b981' };
+            if (visits === 1) return { score: '9 / 10 — ¡EXCELENTE TRABAJO!', msg: 'Dominas los tipos de junta y las posiciones AWS e ISO con solo 1 repaso.', color: '#34d399' };
+            if (visits === 2) return { score: '8 / 10 — ¡MUY BUEN TRABAJO!', msg: 'Reconoces con gran soltura los tipos de junta y las posiciones de soldeo.', color: '#38bdf8' };
+            if (visits <= 4) return { score: '7 / 10 — ¡BUEN PROGRESO!', msg: 'Manejas bien las juntas y posiciones de soldeo; cada repaso afianza tu criterio.', color: '#60a5fa' };
+            if (visits <= 6) return { score: '6 / 10 — ¡RETO CONSEGUIDO!', msg: 'Has superado las juntas y posiciones de soldeo. ¡Con un poco más de práctica lo clavas!', color: '#fbbf24' };
+            return { score: '5 / 10 — ¡OBJETIVO SUPERADO!', msg: 'Has completado el recorrido de juntas y posiciones. ¡Sigue practicando y afianzándolo!', color: '#f59e0b' };
         }
 
         function drawPassportPlaque() {
@@ -1920,8 +2072,8 @@
             const grade = getGradeFromReviewVisits(appState.reviewVisits);
             const reinforcedArr = Array.from(appState.reinforcedTopics);
             const reinforcedTxt = reinforcedArr.length > 0
-                ? 'Puntos reforzados: ' + reinforcedArr.slice(0, 4).join(', ') + (reinforcedArr.length > 4 ? '...' : '')
-                : 'Puntos reforzados: Ninguno (Sin repaso necesario)';
+                ? 'Juntas/posiciones repasadas: ' + reinforcedArr.slice(0, 4).join(', ') + (reinforcedArr.length > 4 ? '...' : '')
+                : 'Juntas y posiciones dominadas sin necesidad de repaso';
 
             const { ctx, canvas, tex } = passportData;
             const w = canvas.width, h = canvas.height;
@@ -1932,13 +2084,11 @@
             ctx.strokeRect(8, 8, w - 16, h - 16);
 
             ctx.fillStyle = '#fbbf24';
-            ctx.font = '900 15px Inter, Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('CIFP CERDEÑO • CFGM SOLDADURA Y CALDERERÍA • SMAW-111', w / 2, 36);
+            drawFittedText(ctx, 'CIFP CERDEÑO • CFGM SOLDADURA Y CALDERERÍA • SMAW-111', w / 2, 36, w - 40, '900', 15, 10);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = '900 24px Inter, Arial';
-            ctx.fillText('¡DESAFÍO DEL TALLER COMPLETADO!', w / 2, 72);
+            drawFittedText(ctx, '¡JUNTAS Y POSICIONES SUPERADAS!', w / 2, 72, w - 40, '900', 24, 14);
 
             const badges = ['✓ TIPOS DE JUNTA', '✓ ASME / AWS', '✓ UNE-EN ISO 6947'];
             badges.forEach((b, i) => {
@@ -1949,36 +2099,30 @@
                 ctx.lineWidth = 2;
                 ctx.strokeRect(bx - 72, 90, 144, 30);
                 ctx.fillStyle = '#6ee7b7';
-                ctx.font = '900 12px Inter, Arial';
-                ctx.fillText(b, bx, 109);
+                drawFittedText(ctx, b, bx, 109, 134, '900', 12, 9);
             });
 
             ctx.fillStyle = grade.color;
-            ctx.font = '900 23px Inter, Arial';
-            ctx.fillText(grade.score, w / 2, 158);
+            drawFittedText(ctx, grade.score, w / 2, 158, w - 40, '900', 23, 14);
 
             ctx.fillStyle = '#e2e8f0';
-            ctx.font = '600 13px Inter, Arial';
-            ctx.fillText(grade.msg, w / 2, 184);
+            drawFittedText(ctx, grade.msg, w / 2, 184, w - 44, '600', 13, 10);
 
             ctx.fillStyle = '#38bdf8';
-            ctx.font = '800 14px Inter, Arial';
-            ctx.fillText(`Tiempo: ${mins}:${secs}   •   Visitas Silla de Repaso: ${appState.reviewVisits}`, w / 2, 216);
+            drawFittedText(ctx, `Tiempo: ${mins}:${secs}   •   Visitas Silla de Repaso: ${appState.reviewVisits}`, w / 2, 216, w - 44, '800', 14, 10);
 
             ctx.fillStyle = '#cbd5e1';
-            ctx.font = '700 12px Inter, Arial';
-            ctx.fillText(reinforcedTxt, w / 2, 244);
+            drawFittedText(ctx, reinforcedTxt, w / 2, 244, w - 44, '700', 12, 9);
 
             ctx.fillStyle = '#6ee7b7';
-            ctx.font = '700 13px Inter, Arial';
-            ctx.fillText('¡Gracias por tu esfuerzo, tu aprendizaje y por cuidar la seguridad!', w / 2, 274);
+            drawFittedText(ctx, 'Ya dominas los tipos de junta y las posiciones de soldeo ASME e ISO. ¡Gran trabajo!', w / 2, 274, w - 44, '700', 13, 10);
 
             ctx.fillStyle = '#64748b';
-            ctx.font = '700 11px Inter, Arial';
-            ctx.fillText('CC BY-NC-ND 4.0 • Módulo: SAN (Soldadura en Atmósfera Natural)', w / 2, 302);
+            drawFittedText(ctx, 'CC BY-NC-ND 4.0 • Módulo: SAN (Soldadura en Atmósfera Natural)', w / 2, 302, w - 44, '700', 11, 9);
 
             tex.needsUpdate = true;
             passportMesh.visible = true;
+            repeatChallengeBtn.mesh.visible = true;
             wheelGroup.visible = false;
         }
 
@@ -1990,13 +2134,13 @@
             ctx.lineWidth = 5;
             ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
             ctx.fillStyle = appState.room3Phase === '3A' ? '#67e8f9' : '#fbbf24';
-            ctx.font = '900 26px Inter, Arial';
             ctx.textAlign = 'center';
             const hdrTxt = appState.room3Phase === '3A'
                 ? 'FASE 3A • OBSERVA LA PROBETA Y MARCA ISO'
                 : 'FASE 3B • LEE LA DENOMINACIÓN Y MARCA ISO';
-            ctx.fillText(hdrTxt, canvas.width / 2, canvas.height * 0.68);
+            drawFittedText(ctx, hdrTxt, canvas.width / 2, canvas.height * 0.68, canvas.width - 32, '900', 26, 13);
             tex.needsUpdate = true;
+            updateRoom3ProgressBar();
 
             if (appState.room3Done || !appState.room3Current) {
                 room3WeldRig.root.visible = false;
@@ -2020,12 +2164,10 @@
                 d.ctx.lineWidth = 8;
                 d.ctx.strokeRect(6, 6, d.canvas.width - 12, d.canvas.height - 12);
                 d.ctx.fillStyle = '#fbbf24';
-                d.ctx.font = '800 26px Inter, Arial';
                 d.ctx.textAlign = 'center';
-                d.ctx.fillText('¿QUÉ CÓDIGO ISO ES?', d.canvas.width / 2, 62);
+                drawFittedText(d.ctx, '¿QUÉ CÓDIGO ISO ES?', d.canvas.width / 2, 62, d.canvas.width - 40, '800', 26, 14);
                 d.ctx.fillStyle = '#ffffff';
-                d.ctx.font = '900 44px Inter, Arial';
-                d.ctx.fillText(appState.room3Current.commonName, d.canvas.width / 2, 146);
+                drawFittedText(d.ctx, appState.room3Current.commonName, d.canvas.width / 2, 146, d.canvas.width - 40, '900', 44, 18);
                 d.tex.needsUpdate = true;
             }
         }
@@ -2048,9 +2190,8 @@
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(0, 0, w, h);
                 ctx.fillStyle = '#38bdf8';
-                ctx.font = '900 38px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('CONTROL TALLER XR', w / 2, h * 0.70);
+                drawFittedText(ctx, 'CONTROL TALLER XR', w / 2, h * 0.70, w - 28, '900', 38, 16);
             });
             title.mesh.position.set(0, 0.19, 0.024);
             pg.add(title.mesh);
@@ -2081,9 +2222,8 @@
                     ctx.lineWidth = 6;
                     ctx.strokeRect(3, 3, w - 6, h - 6);
                     ctx.fillStyle = '#ffffff';
-                    ctx.font = b.label.length > 4 ? '900 54px Inter, Arial' : '900 84px Inter, Arial';
                     ctx.textAlign = 'center';
-                    ctx.fillText(b.label, w / 2, h * 0.68);
+                    drawFittedText(ctx, b.label, w / 2, h * 0.68, w - 36, '900', b.label.length > 4 ? 54 : 84, 20);
                 });
                 bp.mesh.position.set(b.x, b.y, 0.026);
                 bp.mesh.userData = { isSpatialControl: true, action: b.action };
@@ -2173,9 +2313,8 @@
                 ctx.lineWidth = 6;
                 ctx.strokeRect(4, 4, w - 8, h - 8);
                 ctx.fillStyle = '#fbbf24';
-                ctx.font = '900 42px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('SILLA DE REPASO', w / 2, h * 0.68);
+                drawFittedText(ctx, 'SILLA DE REPASO', w / 2, h * 0.68, w - 32, '900', 42, 16);
             });
             sign.mesh.position.set(0, 2.22, -0.25);
             rg.add(sign.mesh);
@@ -2203,9 +2342,8 @@
                 ctx.lineWidth = 6;
                 ctx.strokeRect(4, 4, w - 8, h - 8);
                 ctx.fillStyle = '#020617';
-                ctx.font = '900 34px Inter, Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('✓ ENTENDIDO, VOLVER AL PUESTO', w / 2, h * 0.68);
+                drawFittedText(ctx, '✓ ENTENDIDO, VOLVER AL PUESTO', w / 2, h * 0.68, w - 32, '900', 34, 14);
             });
             exitBtn.mesh.position.set(0, -0.43, 0.03);
             exitBtn.mesh.userData = { isReviewExit: true };
@@ -2271,34 +2409,31 @@
             ctx.strokeRect(6, 6, w - 12, h - 12);
 
             ctx.fillStyle = '#fbbf24';
-            ctx.font = '900 22px Inter, Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('MÓDULO DE REPASO • SILLA DE REPASO', w / 2, 42);
+            drawFittedText(ctx, 'MÓDULO DE REPASO • SILLA DE REPASO', w / 2, 42, w - 40, '900', 22, 12);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = '900 34px Inter, Arial';
-            ctx.fillText(title, w / 2, 92);
+            drawFittedText(ctx, title, w / 2, 92, w - 40, '900', 34, 16);
 
             ctx.fillStyle = '#38bdf8';
-            ctx.font = '800 22px Inter, Arial';
-            ctx.fillText(subtitle, w / 2, 130);
+            drawFittedText(ctx, subtitle, w / 2, 130, w - 40, '800', 22, 13);
 
             ctx.fillStyle = '#e2e8f0';
-            ctx.font = '600 20px Inter, Arial';
+            ctx.font = '600 19px Inter, Arial';
             const words = hintText.split(' ');
             let line = '';
-            let y = 178;
+            let y = 176;
             words.forEach(word => {
                 const test = line + word + ' ';
                 if (ctx.measureText(test).width > w - 52) {
-                    ctx.fillText(line, w / 2, y);
+                    ctx.fillText(line.trim(), w / 2, y, w - 52);
                     line = word + ' ';
-                    y += 30;
+                    y += 28;
                 } else {
                     line = test;
                 }
             });
-            ctx.fillText(line, w / 2, y);
+            if (line.trim()) ctx.fillText(line.trim(), w / 2, y, w - 52);
             tex.needsUpdate = true;
 
             // Vista 3D giratoria de la pieza
@@ -2351,8 +2486,8 @@
             const box = document.getElementById('toast-box');
             box.textContent = msg;
             box.classList.remove('hidden');
-            clearTimeout(box._timer);
-            box._timer = setTimeout(() => box.classList.add('hidden'), 3600);
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3800);
         }
 
         function updateHud() {
@@ -2364,45 +2499,82 @@
                 titleEl.textContent = 'Sala 1: Tipos de Junta';
                 valEl.textContent = `${appState.room1Solved} / 5`;
                 hintEl.textContent = appState.door1Open
-                    ? '✓ Puerta 1 abierta. Camina por el pasillo de seguridad hacia la Sala 2.'
+                    ? 'Puerta 1 abierta. Continúa a la siguiente sala.'
                     : 'Arrastra cada probeta de la mesa hacia su casillero correspondiente en el armario metálico.';
             } else if (appState.activeRoom === 2) {
-                titleEl.textContent = `Sala 2: Cabina AWS (${appState.room2Series === 'G' ? 'Serie G' : 'Serie F'})`;
+                titleEl.textContent = 'Sala 2: Cabina AWS / ASME';
                 valEl.textContent = `${appState.room2SolvedCount} / 10`;
                 hintEl.textContent = appState.door2Open
-                    ? '✓ Puerta 2 abierta. Avanza por el pasillo hacia la Sala 3 (Rueda ISO 6947).'
-                    : 'Observa la soldadura y coloca la placa de Código AWS y su Denominación en los dos lectores.';
+                    ? 'Puerta 2 abierta. Continúa a la siguiente sala.'
+                    : 'Observa el soldeo y coloca las placas de Código AWS y Denominación en los lectores frontales.';
             } else {
-                titleEl.textContent = appState.room3Done
-                    ? 'Sala 3: ¡Desafío Completado!'
-                    : `Sala 3: Rueda ISO 6947 (${appState.room3Phase})`;
+                titleEl.textContent = 'Sala 3: Rueda ISO 6947';
                 valEl.textContent = `${appState.room3SolvedCount} / 14`;
-                hintEl.textContent = appState.room3Done
-                    ? '¡Misión cumplida! Consulta tu valoración final en el panel del CIFP Cerdeño.'
-                    : (appState.room3Phase === '3A'
-                        ? 'Fase 3A: Observa la posición de soldeo en el centro y pulsa su código ISO en la rueda.'
-                        : 'Fase 3B: Lee la denominación en el centro y marca su código ISO en la rueda.');
+                if (appState.room3Done) {
+                    hintEl.textContent = '¡Desafío completado! Revisa tu resultado final de juntas y posiciones en el panel.';
+                } else if (appState.room3Phase === '3A') {
+                    hintEl.textContent = 'Fase 3A: observa la probeta soldándose en el centro y marca su código ISO (PA–PG).';
+                } else {
+                    hintEl.textContent = 'Fase 3B: lee la denominación técnica en el centro y marca su código ISO correspondiente.';
+                }
             }
         }
 
-        function unlockDoor1() {
+        function unlockDoor1(silent = false) {
             if (appState.door1Open) return;
             appState.door1Open = true;
             door1Obj.beaconMat.color.setHex(0x10b981);
+            door1Obj.redrawKeypadDisplay('ABIERTO', '#10b981');
             corr1LedMat.color.setHex(0x10b981);
-            playDoorSound();
-            showToast('🔓 ¡Puerta 1 desbloqueada! Camina por el pasillo hacia la Sala 2.');
+            if (!silent) {
+                playDoorSound();
+                speakSafetyReminder('¡Muy bien! Puerta uno desbloqueada. Continúa a la siguiente sala.');
+                showToast('🔓 Puerta 1 abierta. Continúa a la siguiente sala.');
+            }
             updateHud();
         }
 
-        function unlockDoor2() {
+        function unlockDoor2(silent = false) {
             if (appState.door2Open) return;
             appState.door2Open = true;
             door2Obj.beaconMat.color.setHex(0x10b981);
+            door2Obj.redrawKeypadDisplay('ABIERTO', '#10b981');
             corr2LedMat.color.setHex(0x10b981);
-            playDoorSound();
-            showToast('🔓 ¡Puerta 2 desbloqueada! Avanza por el pasillo hacia la Sala 3.');
+            if (!silent) {
+                playDoorSound();
+                speakSafetyReminder('¡Muy bien! Puerta dos desbloqueada. Continúa a la siguiente sala.');
+                showToast('🔓 Puerta 2 abierta. Continúa a la siguiente sala.');
+            }
             updateHud();
+        }
+
+        function unlockAllDoorsForTeacher() {
+            const anyClosed = !appState.door1Open || !appState.door2Open;
+            unlockDoor1(true);
+            unlockDoor2(true);
+            if (anyClosed) {
+                playDoorSound();
+                showToast('🔑 Acceso Docente: todas las puertas han sido abiertas.');
+            }
+        }
+
+        function flashSuccessFeedback(roomNum) {
+            if (roomNum === 2) {
+                room2Readers.forEach(r => {
+                    r.highlightMat.color.setHex(0x10b981);
+                    r.highlightMat.opacity = 1;
+                });
+                setTimeout(() => resetLockerHighlights(), 380);
+            } else if (roomNum === 3) {
+                wheelRing.material.color.setHex(0x10b981);
+                wheelRing.material.emissive.setHex(0x059669);
+                wheelRing.material.emissiveIntensity = 0.6;
+                setTimeout(() => {
+                    wheelRing.material.color.setHex(0x22d3ee);
+                    wheelRing.material.emissive.setHex(0x000000);
+                    wheelRing.material.emissiveIntensity = 0;
+                }, 320);
+            }
         }
 
         function tryPlaceJointInLocker(pieceGroup, slot) {
@@ -2423,9 +2595,11 @@
                 playSnapSound();
 
                 appState.room1Solved++;
+                updateRoom1ProgressBar();
                 updateHud();
                 if (appState.room1Solved >= 5) {
                     appState.room1Done = true;
+                    updateRoom1ProgressBar();
                     unlockDoor1();
                 }
             } else {
@@ -2506,6 +2680,8 @@
 
                 if (okAws && okName) {
                     appState.room2SolvedCount++;
+                    updateRoom2ProgressBar();
+                    flashSuccessFeedback(2);
                     playTone(880, 0.18, 'sine', 0.16);
                     setTimeout(() => {
                         returnPlateHome(pAws);
@@ -2527,6 +2703,7 @@
             appState.room3SolvedCount = 0;
             appState.room3Done = false;
             passportMesh.visible = false;
+            repeatChallengeBtn.mesh.visible = false;
             wheelGroup.visible = true;
             appState.room3Queue = [...ISO_WHEEL_ITEMS].sort(() => Math.random() - 0.5);
             nextRoom3Challenge();
@@ -2541,9 +2718,14 @@
                 } else {
                     appState.room3Done = true;
                     appState.room3Current = null;
+                    updateRoom3ProgressBar();
                     drawPassportPlaque();
                     playDoorSound();
-                    showToast('🏆 ¡Enhorabuena! Has completado el Desafío 111-SMAW.');
+                    const closingSpeech = appState.reviewVisits === 0
+                        ? '¡Enhorabuena! Has superado el desafío a la primera. Demuestras un dominio excelente de los tipos de junta y de las posiciones de soldeo en norma americana e ISO 6947.'
+                        : '¡Enhorabuena! Has completado el desafío. Ya conoces e identificas los distintos tipos de junta y las posiciones de soldeo en norma americana e ISO 6947. ¡Muy buen trabajo!';
+                    speakSafetyReminder(closingSpeech);
+                    showToast('🏆 ¡Enhorabuena! Has superado las juntas y posiciones de soldeo.');
                     updateHud();
                     syncArcAudio();
                     return;
@@ -2560,6 +2742,7 @@
             const cur = appState.room3Current;
             if (isoItem.code === cur.code) {
                 appState.room3SolvedCount++;
+                flashSuccessFeedback(3);
                 playSnapSound();
                 nextRoom3Challenge();
             } else {
@@ -2588,6 +2771,7 @@
         let prevLookX = 0, prevLookY = 0;
         let draggedObj = null;
         let selectedObj = null;
+        let hoveredIsoNode = null;
         let pointerDownPos = { x: 0, y: 0 };
 
         const keysPressed = {};
@@ -2612,9 +2796,8 @@
                 ud.redrawKeypadDisplay();
             } else if (ud.keyVal === 'OK') {
                 if (TEACHER_CODES.includes(ud.kpState.entered)) {
-                    ud.redrawKeypadDisplay('ABIERTO', '#10b981');
-                    if (ud.doorId === 'door1') unlockDoor1();
-                    else if (ud.doorId === 'door2') unlockDoor2();
+                    ud.kpState.entered = '';
+                    unlockAllDoorsForTeacher();
                 } else {
                     playErrorSound();
                     ud.redrawKeypadDisplay('ERROR', '#ef4444');
@@ -2625,9 +2808,8 @@
                 ud.kpState.entered += ud.keyVal;
                 ud.redrawKeypadDisplay();
                 if (ud.kpState.entered.length === 4 && TEACHER_CODES.includes(ud.kpState.entered)) {
-                    ud.redrawKeypadDisplay('ABIERTO', '#10b981');
-                    if (ud.doorId === 'door1') unlockDoor1();
-                    else if (ud.doorId === 'door2') unlockDoor2();
+                    ud.kpState.entered = '';
+                    unlockAllDoorsForTeacher();
                 }
             }
         }
@@ -2694,15 +2876,15 @@
                 handleKeypadPress(hitsKp[0].object.userData);
                 return;
             }
-
-            // 3. Paneles espaciales de control
-            const hitsCtrl = raycaster.intersectObjects(spatialControlButtons, false);
-            if (hitsCtrl.length > 0 && hitsCtrl[0].distance < 4.5) {
-                handleSpatialControlAction(hitsCtrl[0].object.userData.action);
-                return;
+            // 4. Nodos Rueda ISO (Sala 3) y botón Repetir Desafío
+            if (appState.room3Done && repeatChallengeBtn.mesh.visible) {
+                const hitsRep = raycaster.intersectObject(repeatChallengeBtn.mesh, false);
+                if (hitsRep.length > 0 && hitsRep[0].distance < 5.0) {
+                    playSnapSound();
+                    resetFullChallenge();
+                    return;
+                }
             }
-
-            // 4. Nodos Rueda ISO (Sala 3)
             if (!appState.room3Done && wheelGroup.visible) {
                 const hitsIso = raycaster.intersectObjects(isoWheelNodes.map(n => n.hitBox), false);
                 if (hitsIso.length > 0 && hitsIso[0].distance < 5.0) {
@@ -2803,7 +2985,20 @@
                 }
                 return;
             }
-            if (!isLooking) return;
+            if (!isLooking) {
+                // Resaltado sutil al pasar el puntero sobre nodos PA–PG en Sala 3
+                if (appState.started && !appState.inReview && !appState.room3Done && wheelGroup.visible) {
+                    setNDC(clientX, clientY);
+                    raycaster.setFromCamera(pointerNDC, camera);
+                    const hitsIso = raycaster.intersectObjects(isoWheelNodes.map(n => n.hitBox), false);
+                    hoveredIsoNode = (hitsIso.length > 0 && hitsIso[0].distance < 5.0)
+                        ? hitsIso[0].object.userData.nodeGroup
+                        : null;
+                } else {
+                    hoveredIsoNode = null;
+                }
+                return;
+            }
             const dx = clientX - prevLookX;
             const dy = clientY - prevLookY;
             prevLookX = clientX;
@@ -2938,16 +3133,16 @@
                     handleKeypadPress(hitsKp[0].object.userData);
                     return;
                 }
-
-                // 3. Panel espacial de control
-                const hitsCtrl = raycaster.intersectObjects(spatialControlButtons, false);
-                if (hitsCtrl.length > 0 && hitsCtrl[0].distance < 3.5) {
-                    triggerHaptic(idx, 0.35, 35);
-                    handleSpatialControlAction(hitsCtrl[0].object.userData.action);
-                    return;
+                // 4. Rueda ISO 6947 y botón Repetir Desafío
+                if (appState.room3Done && repeatChallengeBtn.mesh.visible) {
+                    const hitsRep = raycaster.intersectObject(repeatChallengeBtn.mesh, false);
+                    if (hitsRep.length > 0 && hitsRep[0].distance < 5.0) {
+                        triggerHaptic(idx, 0.5, 55);
+                        playSnapSound();
+                        resetFullChallenge();
+                        return;
+                    }
                 }
-
-                // 4. Rueda ISO 6947
                 if (!appState.room3Done && wheelGroup.visible) {
                     const hitsIso = raycaster.intersectObjects(isoWheelNodes.map(n => n.hitBox), false);
                     if (hitsIso.length > 0 && hitsIso[0].distance < 4.5) {
@@ -3063,6 +3258,56 @@
             camera.rotation.set(desktopPitch, desktopYaw, 0, 'YXZ');
         }
 
+        function resetFullChallenge() {
+            if (appState.inReview) exitReviewCorner();
+            xrGrabbed.clear();
+            draggedObj = null;
+            selectedObj = null;
+            hoveredIsoNode = null;
+
+            appState.activeRoom = 1;
+            appState.startTime = Date.now();
+            appState.reviewVisits = 0;
+            appState.reinforcedTopics.clear();
+            appState.room1Solved = 0;
+            appState.room1Done = false;
+            appState.door1Open = false;
+            appState.door1Progress = 0;
+            appState.door2Open = false;
+            appState.door2Progress = 0;
+            appState.corridor1Spoken = false;
+            appState.corridor2Spoken = false;
+            appState.weldProgress = 0;
+
+            // Cerrar puertas y restaurar balizas y LEDs de pasillos
+            door1Obj.leafGroup.position.x = 0;
+            door1Obj.beaconMat.color.setHex(0xef4444);
+            door1Obj.redrawKeypadDisplay();
+            corr1LedMat.color.setHex(0xef4444);
+
+            door2Obj.leafGroup.position.x = 0;
+            door2Obj.beaconMat.color.setHex(0xef4444);
+            door2Obj.redrawKeypadDisplay();
+            corr2LedMat.color.setHex(0xef4444);
+
+            // Restaurar casilleros de Sala 1
+            lockerSlots.forEach(s => {
+                s.occupied = false;
+                s.ledMat.color.setHex(0xf59e0b);
+                s.highlightMat.color.setHex(0x38bdf8);
+                s.highlightMat.opacity = 0.35;
+            });
+
+            spawnRoom1Pieces();
+            updateRoom1ProgressBar();
+            initRoom2();
+            initRoom3();
+            recenterToActiveRoom();
+            updateHud();
+            syncArcAudio();
+            showToast('↺ Desafío reiniciado. ¡Mucho ánimo en el nuevo intento!');
+        }
+
         async function startXR(mode) {
             initAudio();
             if (!navigator.xr) {
@@ -3111,7 +3356,7 @@
         document.getElementById('btn-sound').addEventListener('click', () => handleSpatialControlAction('vol_mute'));
 
         document.getElementById('btn-reset').addEventListener('click', () => {
-            window.location.reload();
+            resetFullChallenge();
         });
 
         // Modal Acceso Docente
@@ -3137,10 +3382,8 @@
                 return;
             }
             modalPin.classList.add('hidden');
-            if (!appState.door1Open) {
-                unlockDoor1();
-            } else if (!appState.door2Open) {
-                unlockDoor2();
+            if (!appState.door1Open || !appState.door2Open) {
+                unlockAllDoorsForTeacher();
             } else if (!appState.room3Done) {
                 appState.room3Done = true;
                 drawPassportPlaque();
@@ -3275,6 +3518,33 @@
                 activeReviewSpinObj.rotation.y += dt * 0.85;
             }
 
+            // 7. Resaltado sutil de nodos PA–PG al apuntar con láser VR/AR o puntero PC
+            if (renderer.xr.isPresenting && appState.activeRoom === 3 && !appState.room3Done && wheelGroup.visible && !appState.inReview) {
+                let xrHover = null;
+                for (const ctrl of xrControllers) {
+                    setRayFromController(ctrl);
+                    const hitsIso = raycaster.intersectObjects(isoWheelNodes.map(n => n.hitBox), false);
+                    if (hitsIso.length > 0 && hitsIso[0].distance < 4.5) {
+                        xrHover = hitsIso[0].object.userData.nodeGroup;
+                        break;
+                    }
+                }
+                hoveredIsoNode = xrHover;
+            }
+
+            if (wheelGroup.visible) {
+                const lerpFactor = Math.min(1, dt * 14);
+                isoWheelNodes.forEach(n => {
+                    const isHover = (hoveredIsoNode === n.group);
+                    const targetScale = isHover ? 1.14 : 1.0;
+                    const targetZ = isHover ? 0.075 : 0.04;
+                    n.group.scale.x += (targetScale - n.group.scale.x) * lerpFactor;
+                    n.group.scale.y += (targetScale - n.group.scale.y) * lerpFactor;
+                    n.group.scale.z += (targetScale - n.group.scale.z) * lerpFactor;
+                    n.group.position.z += (targetZ - n.group.position.z) * lerpFactor;
+                });
+            }
+
             renderer.render(scene, camera);
         }
 
@@ -3286,6 +3556,7 @@
 
         window.onload = function () {
             spawnRoom1Pieces();
+            updateRoom1ProgressBar();
             initRoom2();
             initRoom3();
             refreshVolumeBars();
